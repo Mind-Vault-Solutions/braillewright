@@ -120,6 +120,30 @@ export interface ScreenReader {
     spokenPhraseLog(): Promise<string[]>;
 }
 
+/** What one walk by heading heard, and whether it was really the page under test that it read. */
+export interface HeadingWalk {
+    /** Everything announced, lowercased, one phrase a line. */
+    speech: string;
+    /** The page's own first h1, from the DOM. */
+    h1: string;
+    /** Was that h1 announced? */
+    heardH1: boolean;
+    /** The path the browser went to, when it left the page under test; otherwise "". */
+    strayedTo: string;
+    /** One line for the log. It holds paths only: staging's address never goes into a public log or report. */
+    note: string;
+}
+
+/** Letters and digits only: NVDA splits "OneCourt" into "one court", and both say "and" for "&". */
+function squash(text: string): string {
+    return text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+}
+
+function pathOf(url: string): string {
+    const u = new URL(url);
+    return u.pathname + u.search;
+}
+
 /**
  * Walk the page by HEADING and capture what the screen reader announces.
  *
@@ -139,36 +163,128 @@ export interface ScreenReader {
  * mode ready on the first try) returns immediately with no added wait, and a
  * genuinely missing heading still fails honestly after the retries -- the
  * assertion is never relaxed.
+ *
+ * A walk also has to say WHERE it was. From June to December 2026 the issue spec
+ * passed every night on words it had read on another page (see reachPage), because
+ * "top tech tidbits" is in a heading on nearly every page of that site. So each pass
+ * starts on the page under test and is only good when the browser is still on it and
+ * the page's own h1 was announced; expectOwnPage() fails the spec otherwise.
+ *
+ * "Still on it" means the same DOCUMENT, told by a mark left in it, not the same address:
+ * a front page with infinite scroll renames itself from "/" to "/page/2/" while the walk
+ * moves down, and that is no other page (seen in the strict run 47461100335).
  */
 export async function collectHeadingWalk(
+    page: Page,
     sr: any,
     headingCommand: any,
     maxSteps = 30,
     { attempts = 3, settleMs = 1500 }: { attempts?: number; settleMs?: number } = {},
-): Promise<string> {
-    let speech = "";
+): Promise<HeadingWalk> {
+    const start = page.url();
+    const h1 = ((await page.locator("h1").first().textContent()) ?? "").replace(/\s+/g, " ").trim();
+    let walk: HeadingWalk = { speech: "", h1, heardH1: false, strayedTo: "", note: "" };
     for (let attempt = 1; attempt <= attempts; attempt++) {
-        speech = await walkHeadingsOnce(sr, headingCommand, maxSteps);
-        // "heading" present => browse-mode heading nav actually engaged, so judge
-        // the content as-is. Absent => the virtual buffer was not ready (the known
-        // CI flake); settle and retry rather than report a false a11y failure.
-        if (speech.includes("heading")) {
+        if (walk.strayedTo) {
+            await page.goto(start, { waitUntil: "load" });
+        }
+        await page.evaluate(() => ((window as any).__bwPageUnderTest = true));
+        const speech = await walkHeadingsOnce(page, sr, headingCommand, maxSteps);
+        const sameDocument = await page.evaluate(() => (window as any).__bwPageUnderTest === true);
+        const heardH1 = squash(h1) !== "" && squash(speech).includes(squash(h1));
+        const strayedTo = sameDocument ? "" : pathOf(page.url());
+        walk = {
+            speech,
+            h1,
+            heardH1,
+            strayedTo,
+            note:
+                `page ${pathOf(start)}` +
+                (strayedTo ? `, but the browser went to ${strayedTo}` : "") +
+                `; its h1 "${h1}" was ${heardH1 ? "" : "NOT "}announced (pass ${attempt} of ${attempts})`,
+        };
+        // No "heading" at all => the virtual buffer was not ready (the known CI flake);
+        // settle and retry rather than report a false a11y failure.
+        if (speech.includes("heading") && heardH1 && !strayedTo) {
             break;
         }
+        console.log(`[walk again] ${walk.note}`);
         if (attempt < attempts) {
             await new Promise((resolve) => setTimeout(resolve, settleMs));
         }
     }
-    return speech;
+    return walk;
+}
+
+/** Fails unless the walk read the page under test: the same document all along, and its own h1 announced. */
+export function expectOwnPage(walk: HeadingWalk): void {
+    expect(walk.strayedTo, `the walk left the page under test: ${walk.note}`).toBe("");
+    expect(walk.heardH1, `the page's own h1 was never announced: ${walk.note}`).toBe(true);
+}
+
+/**
+ * Put the screen reader at the top of the page.
+ *
+ * Guidepup's navigateToWebContent() is tested on pages of a few lines, and two of its
+ * steps go wrong on a real one. Both are held off here while it runs, and only then:
+ *
+ *  - NVDA: it CLICKS the middle of the visible page, to give the page the keyboard. When a
+ *    link is there the browser opens it and NVDA reads the next page. Measured 2026-12-04
+ *    (run 47461100335): from a Top Tech Tidbits issue it went to the front page, every time,
+ *    and from the front page to the newest post. The "phantom" level-1 headings on the two
+ *    Sterling sites in August ("Ask An Expert", "Awards") fit: both are links in their menus.
+ *  - VoiceOver: it picks the page in VoiceOver's item chooser by typing "web content", and
+ *    the chooser lists every piece of text on the page too. A newsletter that says "make
+ *    their web content and mobile applications accessible" is entered at that sentence,
+ *    far below the h1. The two words are parted by an invisible character meanwhile.
+ */
+async function reachPage(page: Page, sr: any): Promise<void> {
+    await page.evaluate(() => {
+        const w = window as any;
+        w.__bwHoldClick = (e: Event) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        };
+        window.addEventListener("click", w.__bwHoldClick, true);
+        w.__bwPutBack = [];
+        const part = (s: string) => s.replace(/web(?=\s+content)/gi, "$&\u2060");
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const was = n.nodeValue ?? "";
+            if (part(was) !== was) {
+                w.__bwPutBack.push(() => (n!.nodeValue = was));
+                n.nodeValue = part(was);
+            }
+        }
+        for (const name of ["alt", "aria-label", "title"]) {
+            for (const el of Array.from(document.querySelectorAll(`[${name}]`))) {
+                const was = el.getAttribute(name) ?? "";
+                if (part(was) !== was) {
+                    w.__bwPutBack.push(() => el.setAttribute(name, was));
+                    el.setAttribute(name, part(was));
+                }
+            }
+        }
+    });
+    try {
+        await sr.navigateToWebContent();
+    } finally {
+        await page.evaluate(() => {
+            const w = window as any;
+            window.removeEventListener("click", w.__bwHoldClick, true);
+            (w.__bwPutBack ?? []).forEach((putBack: () => void) => putBack());
+        });
+    }
 }
 
 /** A single heading-navigation pass; returns the joined speech, lowercased. */
 async function walkHeadingsOnce(
+    page: Page,
     sr: any,
     headingCommand: any,
     maxSteps: number,
 ): Promise<string> {
-    await sr.navigateToWebContent();
+    await reachPage(page, sr);
     const phrases: string[] = [(await sr.lastSpokenPhrase()) ?? ""];
     let prev = "";
     for (let i = 0; i < maxSteps; i++) {

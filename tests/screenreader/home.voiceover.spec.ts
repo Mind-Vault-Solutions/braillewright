@@ -5,6 +5,7 @@ import {
     BRAND,
     assertHomeStructure,
     collectHeadingWalk,
+    expectOwnPage,
     expectSpoken,
 } from "./lib/checks";
 
@@ -16,11 +17,12 @@ test.describe("Braillewright home — VoiceOver", () => {
         await assertHomeStructure(page);
 
         // 2) What VoiceOver actually announces walking the page chrome.
-        const speech = await collectHeadingWalk(voiceOver, voiceOver.keyboardCommands.findNextHeading);
-        console.log(`[VoiceOver home spoken log]\n${speech}`);
+        const walk = await collectHeadingWalk(page, voiceOver, voiceOver.keyboardCommands.findNextHeading);
+        console.log(`[VoiceOver home spoken log] ${walk.note}\n${walk.speech}`);
+        expectOwnPage(walk);
         // VoiceOver navigates the heading structure (VO-Command-H) — the primary
         // screen-reader navigation method. Landmarks are verified deterministically above.
-        expectSpoken(speech, ["heading", BRAND]);
+        expectSpoken(walk.speech, ["heading", BRAND]);
     });
 
     test("primary nav toggle exposes expanded/collapsed state (mobile)", async ({ page, voiceOver }) => {

@@ -67,13 +67,14 @@ jobs:
           - screenreader: nvda
             os: windows-latest
           - screenreader: voiceover
-            # macos-14, NOT macos-latest: macOS 15 (Sequoia) and later — which includes the current
-            # macos-latest (macos-26) — moved VoiceOver's preferences into a sandboxed container,
-            # breaking AppleScript automation of VoiceOver and Apple Events to the browser on GitHub
-            # runners (intermittent "VoiceOver not running" / "-1743 Not authorized to send Apple
-            # events"). See actions/runner-images#11257; macOS 12/13/14 are unaffected. Revisit when
-            # that runner issue is fixed and guidepup handles the relocated prefs.
-            os: macos-14
+            # macos-26, pinned: GitHub retired macos-14 in November 2026, and from 2026-11-06 this half
+            # never started ("The configuration 'macos-14-arm64-us-default' is not supported"). A run
+            # like that ends as "cancelled", not as a failure, so it looks like nothing happened.
+            # macOS 15 and later keep VoiceOver's preferences in a sandboxed container
+            # (actions/runner-images#11257); guidepup handles that since 0.31, and its own tests run
+            # on macos-15 and macos-26. When GitHub retires this one, move to the next that guidepup
+            # tests on: .github/workflows/playwright-voiceover.yml in guidepup/guidepup.
+            os: macos-26
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -89,13 +90,14 @@ jobs:
           cache-dependency-path: tests/screenreader/package-lock.json
 
       # Machine-level screen-reader setup: enables NVDA automation on Windows / VoiceOver (TCC.db) on
-      # macOS. As of @guidepup/guidepup 0.29.0 this is the @guidepup/setup CLI, NOT the old
+      # macOS. Since @guidepup/guidepup 0.29.0 this is the @guidepup/setup CLI, NOT the old
       # guidepup/setup-action@0.21.0 — the released action never runs the manifest asset `install`
-      # step below, so the lockfile's guidepup could not find NVDA ("NVDA not installed"). This
-      # mirrors guidepup's own 0.29.0 e2e CI. Pin @guidepup/setup to the version whose manifest matches
-      # the @guidepup/guidepup pinned in tests/screenreader/package-lock.json.
+      # step below, so the lockfile's guidepup could not find NVDA ("NVDA not installed"). The two
+      # commands are the ones guidepup's own tests use at the version pinned in
+      # tests/screenreader/package-lock.json: when that version moves, take the @guidepup/setup
+      # version from its .github/workflows/playwright-voiceover.yml at the same tag.
       - name: Set up screen reader machine (Guidepup)
-        run: npx -y @guidepup/setup@0.24.0 setup
+        run: npx -y @guidepup/setup@0.29.2 setup --ci
 
       - name: Install dependencies
         run: npm ci
@@ -104,7 +106,7 @@ jobs:
       # downloads the matching NVDA build into the project. Must run AFTER `npm ci` (needs guidepup in
       # node_modules) and in tests/screenreader (this job's default working-directory).
       - name: Install screen reader assets (Guidepup)
-        run: npx -y @guidepup/setup@0.24.0 install
+        run: npx -y @guidepup/setup@0.29.2 install
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium
@@ -112,14 +114,23 @@ jobs:
       - name: Run ${{ matrix.screenreader }} smoke tests
         run: npx playwright test --project=${{ matrix.screenreader }}
 
-      - name: Upload report + spoken logs
+      # Anyone signed in to GitHub can download the report files of a public repository, and GitHub masks a
+      # secret in the LOG only. Playwright's HTML report holds the address of every page it opened, so for
+      # staging only the notes of a failed test are kept, with the address taken out. The spoken logs are in
+      # the log of the step above.
+      - name: Take staging's address out of the report files
+        id: keep_address_out
         if: always()
+        run: |
+          node keep-address-out.mjs --self-test
+          node keep-address-out.mjs
+
+      - name: Upload the notes of failed tests
+        if: always() && steps.keep_address_out.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: screenreader-${{ matrix.screenreader }}-staging
-          path: |
-            tests/screenreader/playwright-report/
-            tests/screenreader/test-results/
+          path: tests/screenreader/test-results/
           if-no-files-found: ignore
 
   # ── Production: toptechtidbits.com ───────────────────────────────────────────
@@ -144,13 +155,14 @@ jobs:
           - screenreader: nvda
             os: windows-latest
           - screenreader: voiceover
-            # macos-14, NOT macos-latest: macOS 15 (Sequoia) and later — which includes the current
-            # macos-latest (macos-26) — moved VoiceOver's preferences into a sandboxed container,
-            # breaking AppleScript automation of VoiceOver and Apple Events to the browser on GitHub
-            # runners (intermittent "VoiceOver not running" / "-1743 Not authorized to send Apple
-            # events"). See actions/runner-images#11257; macOS 12/13/14 are unaffected. Revisit when
-            # that runner issue is fixed and guidepup handles the relocated prefs.
-            os: macos-14
+            # macos-26, pinned: GitHub retired macos-14 in November 2026, and from 2026-11-06 this half
+            # never started ("The configuration 'macos-14-arm64-us-default' is not supported"). A run
+            # like that ends as "cancelled", not as a failure, so it looks like nothing happened.
+            # macOS 15 and later keep VoiceOver's preferences in a sandboxed container
+            # (actions/runner-images#11257); guidepup handles that since 0.31, and its own tests run
+            # on macos-15 and macos-26. When GitHub retires this one, move to the next that guidepup
+            # tests on: .github/workflows/playwright-voiceover.yml in guidepup/guidepup.
+            os: macos-26
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -166,13 +178,14 @@ jobs:
           cache-dependency-path: tests/screenreader/package-lock.json
 
       # Machine-level screen-reader setup: enables NVDA automation on Windows / VoiceOver (TCC.db) on
-      # macOS. As of @guidepup/guidepup 0.29.0 this is the @guidepup/setup CLI, NOT the old
+      # macOS. Since @guidepup/guidepup 0.29.0 this is the @guidepup/setup CLI, NOT the old
       # guidepup/setup-action@0.21.0 — the released action never runs the manifest asset `install`
-      # step below, so the lockfile's guidepup could not find NVDA ("NVDA not installed"). This
-      # mirrors guidepup's own 0.29.0 e2e CI. Pin @guidepup/setup to the version whose manifest matches
-      # the @guidepup/guidepup pinned in tests/screenreader/package-lock.json.
+      # step below, so the lockfile's guidepup could not find NVDA ("NVDA not installed"). The two
+      # commands are the ones guidepup's own tests use at the version pinned in
+      # tests/screenreader/package-lock.json: when that version moves, take the @guidepup/setup
+      # version from its .github/workflows/playwright-voiceover.yml at the same tag.
       - name: Set up screen reader machine (Guidepup)
-        run: npx -y @guidepup/setup@0.24.0 setup
+        run: npx -y @guidepup/setup@0.29.2 setup --ci
 
       - name: Install dependencies
         run: npm ci
@@ -181,7 +194,7 @@ jobs:
       # downloads the matching NVDA build into the project. Must run AFTER `npm ci` (needs guidepup in
       # node_modules) and in tests/screenreader (this job's default working-directory).
       - name: Install screen reader assets (Guidepup)
-        run: npx -y @guidepup/setup@0.24.0 install
+        run: npx -y @guidepup/setup@0.29.2 install
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium

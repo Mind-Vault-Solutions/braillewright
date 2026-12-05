@@ -5,6 +5,7 @@ import {
     ISSUE_PATH,
     assertIssueStructure,
     collectHeadingWalk,
+    expectOwnPage,
     expectSpoken,
 } from "./lib/checks";
 
@@ -16,8 +17,9 @@ test.describe("Braillewright issue page — NVDA", () => {
         await assertIssueStructure(page);
 
         // 2) What NVDA announces walking into the article content.
-        const speech = await collectHeadingWalk(nvda, nvda.keyboardCommands.moveToNextHeading);
-        console.log(`[NVDA issue spoken log]\n${speech}`);
-        expectSpoken(speech, ["heading", ISSUE_BRAND]);
+        const walk = await collectHeadingWalk(page, nvda, nvda.keyboardCommands.moveToNextHeading);
+        console.log(`[NVDA issue spoken log] ${walk.note}\n${walk.speech}`);
+        expectOwnPage(walk);
+        expectSpoken(walk.speech, ["heading", ISSUE_BRAND]);
     });
 });
