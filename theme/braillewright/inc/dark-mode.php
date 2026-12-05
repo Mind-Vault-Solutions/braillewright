@@ -11,9 +11,11 @@
  *   A small script in the head applies it before the page is drawn, so a dark page never flashes light first.
  * - The dark colors cover the reading areas: the page, the article and widget boxes, links, forms, tables and code. The header, the
  *   menu, the breadcrumbs and the footer keep the site's own colors, so logos and labels made for them stay as they are.
- * - Words a post colors itself (an inline color, a white box, a yellow label) are checked against what is behind them once the page
- *   is dark, and any under 4.5 to 1 (3 to 1 for large text) get white or near-black, whichever reads better. They go back as they
- *   were when the reader switches dark mode off (js/dark-mode.js).
+ * - Boxes a post paints white or light gray itself (a newsletter's sections, a table's cells) turn dark as well, and words a post
+ *   colors itself (an inline color, a yellow label) are checked against what is behind them once the page is dark: any under 4.5
+ *   to 1 (3 to 1 for large text) get the dark page's own color where that reads well, otherwise white or near-black. Links in a
+ *   post keep an underline, since a dark label around a link no longer stands out on a dark page. All of it goes back as it was
+ *   when the reader switches dark mode off (js/dark-mode.js).
  * - ?braillewright_dark=1 shows one page dark without remembering it, for previews and tests. It does nothing while the switch is off.
  *
  * @package Braillewright
@@ -162,6 +164,7 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $within( array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', '.post-title', '.post-title a', '.post-title a:link', '.post-title a:visited' ) ) . ' { color: #ffffff; }';
 		$css .= $within( array( $plain, $plain . ':link', $plain . ':visited' ) ) . ' { color: ' . $link . '; }';
 		$css .= $within( array( $plain . ':hover', $plain . ':active', $plain . ':focus', '.post-title a:hover', '.post-title a:focus' ) ) . ' { color: #c6dafc; }';
+		$css .= $every( array( '.post-content ' . $plain, '.comment-content ' . $plain ) ) . ' { text-decoration-line: underline !important; }';
 		$css .= $within( array( $field, 'textarea', 'select' ) ) . ' { background: #2a2a2a !important; color: ' . $text . ' !important; border-color: #8a8a8a !important; }';
 		$css .= $within( array( $field . ':focus', 'textarea:focus', 'select:focus' ) ) . ' { background: #333333 !important; outline: 2px solid ' . $link . '; }';
 		$css .= $within( array( '::placeholder' ) ) . ' { color: #b8b8b8; opacity: 1; }';
