@@ -24,7 +24,7 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
 
 = 2.0.26 =
 * A Dark Mode switch for readers, off until a site turns it on (Customizer > Dark Mode). When it is on, a "Dark Mode" button sits beside the icons in the header. A reader who presses it reads every page of the site on a dark background until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep the site's own colors.
-* While a page is dark, words a post colors itself (a gray note, a white box, a yellow label) are measured against what is behind them, and any that would be hard to read get white or near-black, whichever reads better there. They go back as they were when the reader switches dark mode off.
+* While a page is dark, boxes a post paints white or light gray itself (a newsletter's sections, a table's cells) turn dark too, and words a post colors itself (a gray note, a yellow label) are measured against what is behind them: any that would be hard to read get the dark page's own colors where those read well, otherwise white or near-black. Links in a post keep an underline. All of it goes back as it was when the reader switches dark mode off.
 
 = 2.0.25 =
 * The arrow beside a menu item with a dropdown comes from the small icon font too. Version 2.0.24 missed it, so sites with such a menu still fetched the large font, 153 KB, for one arrow.

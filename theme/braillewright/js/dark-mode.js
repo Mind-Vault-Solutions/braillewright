@@ -1,19 +1,29 @@
 /**
- * Braillewright dark mode: the reader's switch, and the contrast guard for words a post colors itself.
+ * Braillewright dark mode: the reader's switch, and the colors a post sets for itself.
  *
  * Loaded only when the site shows the switch (inc/dark-mode.php). The reader's choice is kept in their own browser,
  * localStorage "braillewright-dark" ("on" or "off"); the early script in the head has already applied it before this runs.
  *
- * The guard: once the page is dark, every element in the content area that holds words of its own is measured against what
- * is really behind it (its own background and those of the boxes around it, see-through layers mixed in). Words under
- * 4.5 to 1, or 3 to 1 when large (24 pixels, or 18.66 bold), get white or near-black, whichever reads better there. Words
- * over a picture are left alone, since a picture's colors cannot be read. Everything changed goes back as it was when the
- * reader switches dark mode off.
+ * Once the page is dark, two passes run over the content area:
+ * 1. Boxes a post paints white or light gray itself (a newsletter's sections, a table's cells, a callout) turn dark too:
+ *    white ones the color of the article box, light gray ones a step lighter, so a gray box inside a white one still
+ *    shows. Colored boxes (a yellow label) keep their color, and pictures are never touched.
+ * 2. Every element that holds words of its own is measured against what is really behind it (its own background and those
+ *    of the boxes around it, see-through layers mixed in). Words under 4.5 to 1, or 3 to 1 when large (24 pixels, or
+ *    18.66 bold), get the dark page's own color (light blue for a link, white for a heading, light gray for the rest)
+ *    where that reads well there, and otherwise white or near-black, whichever reads better. Words over a picture are left
+ *    alone, since a picture's colors cannot be read.
+ * Everything changed goes back as it was when the reader switches dark mode off.
  */
 ( function () {
 	'use strict';
 
 	var KEY = 'braillewright-dark';
+	var TEXT = [ 230, 230, 230, 1 ];
+	var LINK = [ 138, 180, 248, 1 ];
+	var WHITE = [ 255, 255, 255, 1 ];
+	var INK = [ 17, 17, 17, 1 ];
+	var LEAVE = 'svg, script, style, noscript, img, picture, video, audio, iframe, canvas, object, embed, button, input, select, textarea, .dark-mode-toggle';
 	var root = document.documentElement;
 	var button = document.getElementById( 'dark-mode-toggle' );
 	var area = document.getElementById( 'primary-container' ) || document.body;
@@ -55,6 +65,12 @@
 		return [ top[ 0 ] * a + bottom[ 0 ] * ( 1 - a ), top[ 1 ] * a + bottom[ 1 ] * ( 1 - a ), top[ 2 ] * a + bottom[ 2 ] * ( 1 - a ), 1 ];
 	}
 
+	function hex( c ) {
+		return '#' + [ c[ 0 ], c[ 1 ], c[ 2 ] ].map( function ( x ) {
+			return ( '0' + Math.round( x ).toString( 16 ) ).slice( -2 );
+		} ).join( '' );
+	}
+
 	// What is behind an element: null when a picture is, since its colors cannot be read.
 	function behind( el ) {
 		var layers = [];
@@ -93,7 +109,39 @@
 		return px >= 24 || ( px >= 18.66 && ( parseInt( style.fontWeight, 10 ) || 400 ) >= 700 );
 	}
 
+	// Each change is decided first and made afterwards, so the page's styles are worked out once rather than after every change.
+	function apply( todo ) {
+		todo.forEach( function ( t ) {
+			changed.push( [ t[ 0 ], t[ 1 ], t[ 0 ].style.getPropertyValue( t[ 1 ] ), t[ 0 ].style.getPropertyPriority( t[ 1 ] ) ] );
+			t[ 0 ].style.setProperty( t[ 1 ], t[ 2 ], 'important' );
+		} );
+	}
+
+	// 1. White and light gray boxes a post paints itself: gray, not tinted (no channel more than 24 apart), and light.
+	function darken() {
+		var todo = [];
+		var all = area.querySelectorAll( '*' );
+		for ( var i = 0; i < all.length && i < 8000; i++ ) {
+			var el = all[ i ];
+			if ( el.closest( LEAVE ) ) {
+				continue;
+			}
+			var style = window.getComputedStyle( el );
+			var c = 'none' === style.backgroundImage ? parse( style.backgroundColor ) : null;
+			if ( ! c || c[ 3 ] < 1 || Math.max( c[ 0 ], c[ 1 ], c[ 2 ] ) - Math.min( c[ 0 ], c[ 1 ], c[ 2 ] ) > 24 ) {
+				continue;
+			}
+			var light = luminance( c );
+			if ( light >= 0.5 ) {
+				todo.push( [ el, 'background-color', light >= 0.9 ? '#1e1e1e' : '#2a2a2a' ] );
+			}
+		}
+		apply( todo );
+	}
+
+	// 2. Words that no longer read well on what is behind them.
 	function guard() {
+		var todo = [];
 		var all = area.querySelectorAll( '*' );
 		for ( var i = 0; i < all.length && i < 8000; i++ ) {
 			var el = all[ i ];
@@ -109,22 +157,28 @@
 			if ( color[ 3 ] < 1 ) {
 				color = over( color, bg );
 			}
-			if ( ratio( color, bg ) >= ( large( style ) ? 3 : 4.5 ) ) {
+			var need = large( style ) ? 3 : 4.5;
+			if ( ratio( color, bg ) >= need ) {
 				continue;
 			}
-			changed.push( [ el, el.style.getPropertyValue( 'color' ), el.style.getPropertyPriority( 'color' ) ] );
-			el.style.setProperty( 'color', ratio( [ 255, 255, 255, 1 ], bg ) >= ratio( [ 17, 17, 17, 1 ], bg ) ? '#ffffff' : '#111111', 'important' );
+			var own = el.closest( 'a' ) ? LINK : ( el.closest( 'h1, h2, h3, h4, h5, h6' ) ? WHITE : TEXT );
+			if ( ratio( own, bg ) < need ) {
+				own = ratio( WHITE, bg ) >= ratio( INK, bg ) ? WHITE : INK;
+			}
+			todo.push( [ el, 'color', hex( own ) ] );
 		}
+		apply( todo );
 	}
 
-	function unguard() {
-		changed.forEach( function ( c ) {
-			if ( c[ 1 ] ) {
-				c[ 0 ].style.setProperty( 'color', c[ 1 ], c[ 2 ] );
+	function undo() {
+		for ( var i = changed.length - 1; i >= 0; i-- ) {
+			var c = changed[ i ];
+			if ( c[ 2 ] ) {
+				c[ 0 ].style.setProperty( c[ 1 ], c[ 2 ], c[ 3 ] );
 			} else {
-				c[ 0 ].style.removeProperty( 'color' );
+				c[ 0 ].style.removeProperty( c[ 1 ] );
 			}
-		} );
+		}
 		changed = [];
 	}
 
@@ -136,8 +190,9 @@
 		if ( keep ) {
 			remember( on );
 		}
-		unguard();
+		undo();
 		if ( on ) {
+			darken();
 			guard();
 		}
 	}
@@ -161,6 +216,7 @@
 					waiting = true;
 					window.setTimeout( function () {
 						waiting = false;
+						darken();
 						guard();
 					}, 300 );
 					return;

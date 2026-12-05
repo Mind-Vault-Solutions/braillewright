@@ -13,6 +13,9 @@
     "urls": [
         "http://localhost:8888/",
         "http://localhost:8888/?p=1",
-        "http://localhost:8888/?page_id=2"
+        "http://localhost:8888/?page_id=2",
+        "http://localhost:8888/?braillewright_dark=1",
+        "http://localhost:8888/?p=1&braillewright_dark=1",
+        "http://localhost:8888/?page_id=2&braillewright_dark=1"
     ]
 }

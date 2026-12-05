@@ -241,6 +241,11 @@ jobs:
       # carry a trail (the front page never does, by design). Added with the feature in 2.0.11.
       - name: Switch on the theme's breadcrumbs so pa11y checks them
         run: npx wp-env run cli wp theme mod set breadcrumbs yes
+      # Dark mode is OFF by default (2.0.26), so without this pa11y would never see the switch or a dark page. With it
+      # on, every address in .pa11yci shows the Dark Mode button, and the three ending in braillewright_dark=1 show the
+      # same pages dark: the dark colors, and the boxes and words js/dark-mode.js changes, are checked too.
+      - name: Switch on the theme's Dark Mode switch so pa11y checks it, light and dark
+        run: npx wp-env run cli wp theme mod set dark_mode_switch yes
       # Added 2026-11-03 with 2.0.22. The "Continue reading" filter read $post->post_content of the CURRENT
       # post, and WordPress also runs it for an excerpt built outside the loop, where there is none: Yoast
       # SEO's description on every oEmbed request (link previews) logged "Attempt to read property
