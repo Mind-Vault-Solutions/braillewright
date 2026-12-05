@@ -12,9 +12,10 @@
  *   of the open headings), so ten level 4 titles under the page title all become level 2, never 2, 3, 4. A heading that already
  *   has an aria-level is read as that level and left alone, and an h1 in the content starts the outline again. The theme does
  *   the same for Jetpack's "Related" and "Share this" headings (braillewright_related_posts_heading_level in functions.php).
- * - A link with no words of its own (a picture without a description, nothing else) whose address also has a link with words
- *   in the same content is hidden from screen readers and skipped by the keyboard: the title link beside it goes to the same
- *   place. A wordless link with no such twin is left alone, since hiding it would hide the way there.
+ * - A link with no words of its own (a picture without a description, or nothing at all, as Content Views prints for a post
+ *   with no featured picture) whose address also has a link with words in the same content is hidden from screen readers and
+ *   skipped by the keyboard: the title link beside it goes to the same place. A wordless link with no such twin is left
+ *   alone, since hiding it would hide the way there. (Empty links since 2.0.28: barrierfreecanada.org's lists, 3 pages.)
  * - Only on a single post or page, in the main content, after shortcodes and blocks have printed their lists (priority 999).
  *
  * @package Braillewright
@@ -90,7 +91,7 @@ if ( ! function_exists( 'braillewright_content_quiet_picture_links' ) ) {
 			$hide  = preg_match( '/\b(aria-hidden|tabindex)\s*=/i', $link[1] );
 			if ( '' !== $words || '' !== $alts || $label ) {
 				$named[ $h[2] ] = true;
-			} elseif ( ! $hide && false !== stripos( $link[2], '<img' ) ) {
+			} elseif ( ! $hide ) {
 				$quiet[] = $link[0];
 			}
 		}
