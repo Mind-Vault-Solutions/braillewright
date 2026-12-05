@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.26
+Stable tag: 2.0.27
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -22,9 +22,15 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
 
 == Changelog ==
 
+= 2.0.27 =
+* Headings in a post that skip a level, such as a list's level 4 titles straight under the page's title, are announced at the level they really have, so a reader who moves by headings meets no gap. They look the same.
+* A picture link with no words, beside a title link to the same post, is skipped by screen readers and the keyboard, so each post in a list is announced once.
+* A frame in a post with no name, such as a Formsite form or a Google calendar, is announced as what it is with the page's title, as "Form: Speaking Engagements", instead of only "frame".
+
 = 2.0.26 =
 * A Dark Mode switch for readers, off until a site turns it on (Customizer > Dark Mode). When it is on, a "Dark Mode" button sits beside the icons in the header. A reader who presses it reads every page of the site on a dark background until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep the site's own colors.
 * While a page is dark, boxes a post paints white or light gray itself (a newsletter's sections, a table's cells) turn dark too, and words a post colors itself (a gray note, a yellow label) are measured against what is behind them: any that would be hard to read get the dark page's own colors where those read well, otherwise white or near-black. Links in a post keep an underline. All of it goes back as it was when the reader switches dark mode off.
+* Thanks to RichBeardsley2001, who first proposed a dark mode for Braillewright (pull request 78).
 
 = 2.0.25 =
 * The arrow beside a menu item with a dropdown comes from the small icon font too. Version 2.0.24 missed it, so sites with such a menu still fetched the large font, 153 KB, for one arrow.
