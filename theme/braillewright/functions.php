@@ -26,6 +26,7 @@ require_once trailingslashit( get_template_directory() ) . 'inc/header-menu.php'
 require_once trailingslashit( get_template_directory() ) . 'inc/dropdown-menu.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/customizer-order.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/emoji.php';
+require_once trailingslashit( get_template_directory() ) . 'inc/images.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/last-updated-meta-box.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/scripts.php';
 require_once trailingslashit( get_template_directory() ) . 'features/bootstrap.php';
@@ -409,7 +410,9 @@ add_filter( 'wpseo_opengraph_desc', 'braillewright_update_yoast_og_description' 
  */
 if ( ! function_exists( 'braillewright_featured_image_allowed_html' ) ) {
 	function braillewright_featured_image_allowed_html() {
-		$allowed = wp_kses_allowed_html( 'post' );
+		// With srcset and sizes: until 2.0.24 this list took them away, and every phone got the full-size
+		// picture (inc/images.php).
+		$allowed = braillewright_images_allowed_html();
 
 		$allowed['iframe'] = array(
 			'src'             => true,
@@ -449,10 +452,11 @@ if ( ! function_exists( 'braillewright_featured_image' ) ) {
 		$featured_image = '';
 
 		if ( has_post_thumbnail( $post->ID ) ) {
+			$picture = get_the_post_thumbnail( $post->ID, 'full', array( 'sizes' => braillewright_images_column_sizes() ) );
 			if ( is_singular() ) {
-				$featured_image = '<div class="featured-image">' . get_the_post_thumbnail( $post->ID, 'full' ) . '</div>';
+				$featured_image = '<div class="featured-image">' . $picture . '</div>';
 			} else {
-				$featured_image = '<div class="featured-image"><a href="' . esc_url( get_permalink() ) . '">' . esc_html( get_the_title() ) . get_the_post_thumbnail( $post->ID, 'full' ) . '</a></div>';
+				$featured_image = '<div class="featured-image"><a href="' . esc_url( get_permalink() ) . '">' . esc_html( get_the_title() ) . $picture . '</a></div>';
 			}
 		}
 
@@ -489,6 +493,19 @@ if ( ! function_exists( 'braillewright_featured_image' ) ) {
 		}
 	}
 }
+
+/**
+ * Jetpack prints its "Related" heading as an h3 straight after a post whose own title is the h1, so a reader who
+ * moves by headings meets a level that is not there. It is announced as level 2; the posts under it, which
+ * Jetpack draws later as h4, as level 3 (js/functions.js). What it looks like does not change.
+ *
+ * @param string $headline Jetpack's heading.
+ * @return string
+ */
+function braillewright_related_posts_heading_level( $headline ) {
+	return is_string( $headline ) ? preg_replace( '/<h3(?![^>]*\baria-level)/i', '<h3 aria-level="2"', $headline, 1 ) : $headline;
+}
+add_filter( 'jetpack_relatedposts_filter_headline', 'braillewright_related_posts_heading_level' );
 
 if ( ! function_exists( 'braillewright_social_array' ) ) {
 	function braillewright_social_array() {

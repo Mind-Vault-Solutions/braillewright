@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
-Tested up to: 6.7
-Stable tag: 2.0.23
+Tested up to: 7.1
+Stable tag: 2.0.24
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,18 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.24 =
+* Faster pages. The logo, the header picture and the featured pictures come in the size the screen needs, and their place on the page is held from the start. Until now every phone got the full-size files: on donnajodhan.com a 689 KB logo and a 905 KB header picture, to show them 366 and 412 pixels wide.
+* The theme's own icons come from three small fonts, 14 KB together, instead of two large ones, 274 KB together. Any other Font Awesome icon still works, from the large fonts, as before.
+* Pages stay still while they load. WordPress puts a picture in the place of every emoji in the menu, and the menu's lines broke anew at that moment. The emoji now keep one width from the start. A picture in a post or a widget that says its size in its file name has its place held too.
+* Search forms: every one on a page has its own field id, and the forms on the search and the not-found page have names of their own for screen readers. Three boxes in the editor (Layout, Featured Image Size, Last Updated Date) have labels. Reported in GitHub issue 83 and fixed in pull request 84 by Casey Mathews. Thank you!
+* The "User Reviews" picture on the theme's page in the dashboard is gone, because those ratings were given to the older theme Braillewright comes from. So are six links in the Customizer that led nowhere.
+* Footer text: write {year} where the year belongs, for example "2004 - {year}", and it changes by itself every January.
+* In a list of posts, a post with comments closed and none written no longer says "Comments closed".
+* With Jetpack's related posts, no heading level is skipped any more for readers who move by headings: "Related" is announced as level 2 and each post under it as level 3. They look the same.
+* The green "Read More" button of the Content Views plugin is a darker green, 4.63 to 1 against its white text. It was 2.48 to 1. A color chosen in Content Views Pro still wins.
+* Roboto chosen by name in the Customizer is no longer loaded twice.
 
 = 2.0.23 =
 * Link previews show the description you wrote again. With Yoast SEO, every post or page with its own meta description, and the front page, had no Open Graph description (og:description) and no link-preview (oEmbed) description at all, so Facebook, LinkedIn, Mastodon and the rest showed none. The theme's own filter cut Yoast's description at "Continue reading" and returned nothing when those words were not there. On toptechtidbits.com that was 451 of 1,361 published posts and pages.

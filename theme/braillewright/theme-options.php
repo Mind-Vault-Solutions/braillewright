@@ -31,19 +31,15 @@ function braillewright_options_content() {
 		<div class="sidebar">
 			<div class="dashboard-widget">
 				<h4>More Amazing Resources</h4>
+				<p>Braillewright is maintained in-house. See the GitHub repository for the changelog and to file issues.</p>
 				<ul>
-					<li><a href="https://github.com/MVSLTD/braillewright/issues" target="_blank" rel="noopener noreferrer">Support (GitHub Issues)</a></li>
-					<li><a href="https://github.com/MVSLTD/braillewright/releases" target="_blank" rel="noopener noreferrer">Changelog (GitHub Releases)</a></li>
+					<li><a href="https://github.com/Mind-Vault-Solutions/braillewright/issues" target="_blank" rel="noopener noreferrer">Support (GitHub Issues)</a></li>
+					<li><a href="https://github.com/Mind-Vault-Solutions/braillewright/releases" target="_blank" rel="noopener noreferrer">Changelog (GitHub Releases)</a></li>
 				</ul>
 			</div>
 			<div class="dashboard-widget">
-				<h4>User Reviews</h4>
-				<img src="<?php echo esc_url( trailingslashit( get_template_directory_uri() ) . 'assets/images/reviews.png' ); ?>" />
-				<p>Braillewright is maintained in-house. See the GitHub repository for the changelog and to file issues.</p>
-			</div>
-			<div class="dashboard-widget">
 				<h4>Reset Customizer Settings</h4>
-				<p><b>Warning:</b> Clicking this buttin will erase the Braillewright theme's current settings in the Customizer.</p>
+				<p><b>Warning:</b> Clicking this button will erase the Braillewright theme's current settings in the Customizer.</p>
 				<form method="post">
 					<input type="hidden" name="braillewright_reset_customizer" value="braillewright_reset_customizer_settings"/>
 					<p>

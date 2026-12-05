@@ -285,6 +285,11 @@ function braillewright_features_register_new_font() {
 
 	// Loop through all the Customizer font options
 	foreach ( $fonts as $element => $font ) {
+		// Roboto at the weights the theme uses is loaded already (braillewright-google-fonts, inc/scripts.php).
+		// Choosing it by name loaded a second copy of it until 2.0.24.
+		if ( 'Roboto' === $font['font'] && in_array( (string) $font['weight'], array( '', 'default', '300', '300italic', 'regular', '400', '700' ), true ) ) {
+			continue;
+		}
 		// If user set a new font
 		if ( $font['font'] != 'default' && ! empty( $font['font'] ) ) {
 			if ( $font['weight'] == 'default' || empty( $font['weight'] ) ) {

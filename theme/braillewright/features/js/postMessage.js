@@ -344,10 +344,8 @@
     /* Footer Text */
     wp.customize( 'footer_text', function( value ) {
         value.bind( function( to ) {
-            if ( to == '' ) {
-                to = '';
-            }
-            $('.design-credit').children('span').html(to);
+            // {year} as on the page (features/inc/footer-text.php)
+            $('.design-credit').children('span').html( String( to ).replace( /\{year\}/g, new Date().getFullYear() ) );
         });
     } );
 
