@@ -239,6 +239,8 @@ preg_match_all( '/<input id="([^"]+)" type="search"/', $braillewright_out, $brai
 $braillewright_check( 'two search forms have two field ids, and one can be named', 2 === count( array_unique( $braillewright_ids[1] ) ) && 1 === substr_count( $braillewright_out, 'aria-label="Search again"' ), $braillewright_out );
 $braillewright_out = apply_filters( 'jetpack_relatedposts_filter_headline', '<h3 class="jp-relatedposts-headline"><em>Related</em></h3>' );
 $braillewright_check( 'Jetpack\'s "Related" is announced one level under the post\'s title', false !== strpos( $braillewright_out, '<h3 aria-level="2" class="jp-relatedposts-headline">' ), $braillewright_out );
+$braillewright_out = apply_filters( 'jetpack_sharing_headline_html', '<h3 class="sd-title">%s</h3>', 'Share this:', 'sharing' );
+$braillewright_check( 'and so are its "Share this" and "Like this"', '<h3 aria-level="2" class="sd-title">%s</h3>' === $braillewright_out, $braillewright_out );
 
 wp_reset_postdata();
 $GLOBALS['post'] = $braillewright_before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back as it was.

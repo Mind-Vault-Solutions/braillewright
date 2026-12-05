@@ -3,7 +3,7 @@
 Theme Name: Braillewright
 Author: Aaron Di Blasi
 Description: Accessibility-first WordPress theme, maintained in-house. Forked from the GPL Period theme
-Version: 2.0.24
+Version: 2.0.25
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: two-columns, left-sidebar, right-sidebar, accessibility-ready, custom-logo, custom-menu, featured-images, full-width-template, rtl-language-support, sticky-post, theme-options, threaded-comments, translation-ready, blog, education, news
@@ -23,7 +23,7 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("assets/font-awesome/webfonts/braillewright-brands-b64d39b6.woff2") format("woff2");
+  src: url("assets/font-awesome/webfonts/braillewright-brands-df6d31b3.woff2") format("woff2");
   unicode-range: U+E07B, U+E618, U+E61B, U+F08C, U+F09A-F09B, U+F0D2, U+F167-F168, U+F16C-F16E, U+F171, U+F173, U+F17D-F17E, U+F180, U+F189-F18A, U+F198, U+F19E, U+F1A1, U+F1A4-F1A6, U+F1B4, U+F1B6, U+F1BC-F1BE, U+F1CA-F1CB, U+F1D4-F1D7, U+F1E7-F1E9, U+F1ED-F1EE, U+F232, U+F23A, U+F263, U+F265, U+F26E, U+F270, U+F289, U+F2AB, U+F2C4, U+F2C6, U+F2D5, U+F2D7-F2D9, U+F2E0, U+F392, U+F3A8, U+F3D9, U+F405, U+F40A, U+F428, U+F4F6, U+F4F8, U+F77A, U+F791, U+F8D2;
 }
 @font-face {
@@ -31,15 +31,15 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url("assets/font-awesome/webfonts/braillewright-solid-868e82f9.woff2") format("woff2");
-  unicode-range: U+F002, U+F044, U+F062, U+F075, U+F095, U+F09E, U+F0E0, U+F2CE, U+F3E5;
+  src: url("assets/font-awesome/webfonts/braillewright-solid-f6602bb3.woff2") format("woff2");
+  unicode-range: U+F002, U+F044, U+F062, U+F075, U+F095, U+F09E, U+F0E0, U+F104-F105, U+F107, U+F2CE, U+F3E5;
 }
 @font-face {
   font-family: "Font Awesome 6 Free";
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("assets/font-awesome/webfonts/braillewright-regular-5e0cf7c0.woff2") format("woff2");
+  src: url("assets/font-awesome/webfonts/braillewright-regular-f1ceb434.woff2") format("woff2");
   unicode-range: U+F0E0;
 }
 /* icon fonts: end */
@@ -1357,7 +1357,7 @@ li.pingback > article {
 }
 .menu-primary .toggle-dropdown .arrow:after {
   content: "";
-  font-family: "Font Awesome 5 Free";
+  font-family: "Font Awesome 6 Free";
   font-weight: 900;
 }
 .menu-primary .open > ul {
@@ -1467,7 +1467,7 @@ li.pingback > article {
   }
   .menu-primary li.menu-item-has-children > a:after {
     content: "";
-    font-family: "Font Awesome 5 Free";
+    font-family: "Font Awesome 6 Free";
     font-weight: 900;
     position: relative;
     top: 0;
@@ -1513,7 +1513,7 @@ li.pingback > article {
   .rtl .menu-primary ul li.menu-item-has-children > a:before {
     position: relative;
     top: 0;
-    font-family: "Font Awesome 5 Free";
+    font-family: "Font Awesome 6 Free";
     font-weight: 900;
     content: "";
     margin-right: 4px;
