@@ -506,6 +506,8 @@ function braillewright_related_posts_heading_level( $headline ) {
 	return is_string( $headline ) ? preg_replace( '/<h3(?![^>]*\baria-level)/i', '<h3 aria-level="2"', $headline, 1 ) : $headline;
 }
 add_filter( 'jetpack_relatedposts_filter_headline', 'braillewright_related_posts_heading_level' );
+// "Share this" and "Like this" come as an h3 after the same title.
+add_filter( 'jetpack_sharing_headline_html', 'braillewright_related_posts_heading_level' );
 
 if ( ! function_exists( 'braillewright_social_array' ) ) {
 	function braillewright_social_array() {

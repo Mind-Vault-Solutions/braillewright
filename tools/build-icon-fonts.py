@@ -13,8 +13,10 @@ style.css and rtl.css which characters it covers (unicode-range). A page that sh
 big fonts; a page that does still gets them, because their own rules in all.min.css stay as they are. Nothing in the
 markup changes, and the icons look the same: they are the same outlines.
 
-The list is read from the theme, never written by hand: every social network in functions.php, and every
-"fas fa-...", "far fa-..." or "fab fa-..." in its PHP and JavaScript.
+The list is read from the theme, never written by hand: every social network in functions.php, every
+"fas fa-...", "far fa-..." or "fab fa-..." in its PHP and JavaScript, and every icon its stylesheets write themselves
+(content: "..."), such as the arrow beside a menu item with a dropdown. Version 2.0.24 missed those, and the sites with
+such a menu still fetched the large font for one arrow.
 
 The small fonts are named "Braillewright Icons" inside the file: Font Awesome's license (SIL OFL 1.1) keeps its own
 name for the original. Their file names carry a fingerprint, because WordPress.com lets browsers keep a theme file
@@ -64,6 +66,20 @@ def icons():
     return out
 
 
+def css_icons():
+    """{style: {name: code point}} for the icons the stylesheets write: characters of the private area in a content rule."""
+    out = {s: {} for s in STYLES}
+    for sheet in SHEETS:
+        t = sheet.read_bytes().decode("utf-8")
+        if "Font Awesome 5" in t:
+            sys.exit(f"{sheet.name}: a rule asks for Font Awesome 5, which only the large fonts answer. Write Font Awesome 6.")
+        for text in re.findall(r"content:\s*\"([^\"]*)\"", t):
+            for ch in text:
+                if 0xE000 <= ord(ch) <= 0xF8FF:
+                    out["solid"][f"css-{ord(ch):x}"] = ord(ch)                  # the theme writes solid icons only (font-weight: 900)
+    return out
+
+
 def code_points(names):
     """{icon name: code point} from Font Awesome's own stylesheet. A network it has no icon for is left out, as on the page."""
     css = (FA / "css" / "all.css").read_text(encoding="utf-8")
@@ -85,8 +101,11 @@ def ranges(points):
     return ", ".join(out)
 
 
-def block(files, pts):
+def block(files, pts, absent):
+    # Icons the theme can name and Font Awesome's font does not hold: --check must not ask for them.
     lines = [BEGIN]
+    if any(absent.values()):
+        lines.append("/* not in Font Awesome's own fonts: " + "; ".join(f"{s}: {', '.join(v)}" for s, v in absent.items() if v) + " */")
     for s, (family, weight, _src) in STYLES.items():
         if not pts[s]:
             continue
@@ -102,18 +121,20 @@ def find_files():
 def build():
     from fontTools import subset
     from fontTools.ttLib import TTFont
-    names, pts, files = icons(), {}, {}
+    names, pts, files, absent, from_css = icons(), {}, {}, {}, css_icons()
     for s, (_family, _weight, src) in STYLES.items():
         pts[s], missing = code_points(names[s])
+        pts[s].update(from_css[s])
         for old in (FA / "webfonts").glob(f"braillewright-{s}-*.woff2"):
             old.unlink()
         if not pts[s]:
             continue
-        font = TTFont(FA / "webfonts" / src)
+        font = TTFont(FA / "webfonts" / src, recalcTimestamp=False)      # else the hour of the build is in the file, and its name changes
         have = font.getBestCmap()
         gone = [n for n, c in pts[s].items() if c not in have]
         for n in gone:
             del pts[s][n]
+        absent[s] = sorted(gone)
         opt = subset.Options(flavor="woff2", layout_features=[], name_IDs=[0, 1, 2, 3, 4, 5, 6, 13, 14], notdef_outline=True, hinting=False, desubroutinize=True)
         sub = subset.Subsetter(opt)
         sub.populate(unicodes=list(pts[s].values()))
@@ -133,7 +154,7 @@ def build():
               + (f"; no icon for {', '.join(sorted(missing + gone))}" if missing or gone else ""))
     for sheet in SHEETS:
         t = sheet.read_bytes().decode("utf-8")
-        new = block(files, pts)
+        new = block(files, pts, absent)
         if BEGIN in t:
             t = t[:t.index(BEGIN)] + new + t[t.index(END) + len(END):]
         else:
@@ -143,13 +164,14 @@ def build():
 
 
 def check():
-    names, bad = icons(), []
+    names, bad, from_css = icons(), [], css_icons()
     files = find_files()
     for sheet in SHEETS:
         t = sheet.read_bytes().decode("utf-8")
         have = t[t.index(BEGIN):t.index(END) + len(END)] if BEGIN in t and END in t else ""
         for s, (family, weight, src) in STYLES.items():
             pts, _missing = code_points(names[s])
+            pts.update(from_css[s])
             m = re.search(r"@font-face \{\s*font-family: \"%s\";\s*font-style: normal;\s*font-weight: %d;.*?url\(\"assets/font-awesome/webfonts/([^\"]+)\"\).*?unicode-range: ([^;]+);" % (re.escape(family), weight), have, re.S)
             if not pts:
                 continue
@@ -162,13 +184,14 @@ def check():
             for r in m.group(2).split(","):
                 a, _, b = r.strip()[2:].partition("-")
                 covered |= set(range(int(a, 16), int(b or a, 16) + 1))
-            lacking = [n for n, c in pts.items() if c not in covered]
-            # An icon Font Awesome lists and this style's font does not hold cannot be in the small one either.
-            if lacking and len(covered) and len(lacking) > 3:
+            known = re.search(r"/\* not in Font Awesome's own fonts: (.*?) \*/", have)
+            absent = {x for part in (known.group(1).split("; ") if known else []) if part.startswith(s + ": ") for x in part[len(s) + 2:].split(", ")}
+            lacking = [n for n, c in pts.items() if c not in covered and n not in absent]
+            if lacking:
                 bad.append(f"{sheet.name}: the {s} font lacks {', '.join(lacking[:8])}")
     for b in bad:
         print("FAIL", b)
-    print("RESULT:", "FAIL -- run: python -X utf8 tools/build-icon-fonts.py" if bad else f"PASS -- {sum(len(v) for v in names.values())} icons in the theme's own code, all in the small fonts.")
+    print("RESULT:", "FAIL -- run: python -X utf8 tools/build-icon-fonts.py" if bad else f"PASS -- {sum(len(v) for v in names.values())} icons in the theme's own code and {sum(len(v) for v in from_css.values())} in its stylesheets, all in the small fonts.")
     return 1 if bad else 0
 
 

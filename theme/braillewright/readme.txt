@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.24
+Stable tag: 2.0.25
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,10 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.25 =
+* The arrow beside a menu item with a dropdown comes from the small icon font too. Version 2.0.24 missed it, so sites with such a menu still fetched the large font, 153 KB, for one arrow.
+* Jetpack's "Share this" and "Like this" headings are announced as level 2, like "Related" since 2.0.24, so no heading level is skipped after a post's title. They look the same.
 
 = 2.0.24 =
 * Faster pages. The logo, the header picture and the featured pictures come in the size the screen needs, and their place on the page is held from the start. Until now every phone got the full-size files: on donnajodhan.com a 689 KB logo and a 905 KB header picture, to show them 366 and 412 pixels wide.
