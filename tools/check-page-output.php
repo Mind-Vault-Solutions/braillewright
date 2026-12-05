@@ -19,6 +19,7 @@
  *   6. A footer year had to be changed by hand every January, and Roboto was loaded twice when it was chosen
  *      by name.
  *   Also what came with GitHub issue 83: two search forms on one page shared one field id.
+ *   And since 2.0.26, the dark mode switch: nothing while it is off, its parts when it is on (7).
  *
  * Read-only on a real site: it uses a picture and a post that are there, and every setting is set in memory.
  * On a fresh wp-env, which has no picture, it adds a library entry without a file.
@@ -241,6 +242,27 @@ $braillewright_out = apply_filters( 'jetpack_relatedposts_filter_headline', '<h3
 $braillewright_check( 'Jetpack\'s "Related" is announced one level under the post\'s title', false !== strpos( $braillewright_out, '<h3 aria-level="2" class="jp-relatedposts-headline">' ), $braillewright_out );
 $braillewright_out = apply_filters( 'jetpack_sharing_headline_html', '<h3 class="sd-title">%s</h3>', 'Share this:', 'sharing' );
 $braillewright_check( 'and so are its "Share this" and "Like this"', '<h3 aria-level="2" class="sd-title">%s</h3>' === $braillewright_out, $braillewright_out );
+
+// 7. Dark mode (2.0.26): nothing at all while it is off, the default; when a site switches it on, the button, the script that
+// applies a reader's choice before the page is drawn, and dark colors that touch nothing outside html.braillewright-dark.
+$braillewright_out = $braillewright_print( 'braillewright_dark_mode_button' ) . $braillewright_print( 'braillewright_dark_mode_early' );
+$braillewright_check( 'dark mode off: no button and no script', '' === trim( $braillewright_out ), $braillewright_out );
+$braillewright_mod( 'dark_mode_switch', 'yes' );
+$braillewright_out = $braillewright_print( 'braillewright_dark_mode_button' );
+$braillewright_check( 'dark mode on: a Dark Mode button that says whether it is pressed', false !== strpos( $braillewright_out, '<button type="button" id="dark-mode-toggle" class="dark-mode-toggle" aria-pressed="false">' ) && false !== strpos( $braillewright_out, 'Dark Mode</button>' ), $braillewright_out );
+$braillewright_out = $braillewright_print( 'braillewright_dark_mode_early' );
+$braillewright_check( 'and the script that applies a reader\'s choice before the page is drawn', false !== strpos( $braillewright_out, "localStorage.getItem('braillewright-dark')==='on'" ), $braillewright_out );
+$braillewright_out   = braillewright_dark_mode_css();
+$braillewright_leaks = array();
+preg_match_all( '/([^{}]+)\{[^{}]*\}/', $braillewright_out, $braillewright_rules );
+foreach ( $braillewright_rules[1] as $braillewright_selectors ) {
+	foreach ( explode( ',', $braillewright_selectors ) as $braillewright_selector ) {
+		if ( ! preg_match( '/^\s*(html\.braillewright-dark\b|\.dark-mode-(toggle|icon)\b)/', $braillewright_selector ) ) {
+			$braillewright_leaks[] = trim( $braillewright_selector );
+		}
+	}
+}
+$braillewright_check( 'and the dark colors, every rule under html.braillewright-dark', false !== strpos( $braillewright_out, 'html.braillewright-dark body' ) && ! $braillewright_leaks, implode( ' | ', $braillewright_leaks ) );
 
 wp_reset_postdata();
 $GLOBALS['post'] = $braillewright_before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back as it was.

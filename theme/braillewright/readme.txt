@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.25
+Stable tag: 2.0.26
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,10 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.26 =
+* A Dark Mode switch for readers, off until a site turns it on (Customizer > Dark Mode). When it is on, a "Dark Mode" button sits beside the icons in the header. A reader who presses it reads every page of the site on a dark background until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep the site's own colors.
+* While a page is dark, words a post colors itself (a gray note, a white box, a yellow label) are measured against what is behind them, and any that would be hard to read get white or near-black, whichever reads better there. They go back as they were when the reader switches dark mode off.
 
 = 2.0.25 =
 * The arrow beside a menu item with a dropdown comes from the small icon font too. Version 2.0.24 missed it, so sites with such a menu still fetched the large font, 153 KB, for one arrow.
