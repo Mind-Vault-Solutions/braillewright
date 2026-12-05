@@ -46,11 +46,13 @@ if ( ! function_exists( 'braillewright_content_levels' ) ) {
 					$stack = array( 1 );
 					return $tag;
 				}
-				while ( count( $stack ) > 1 && end( $stack ) >= $level ) {
+				$depth = count( $stack );
+				while ( $depth > 1 && end( $stack ) >= $level ) {
 					array_pop( $stack );
+					--$depth;
 				}
 				$stack[] = $level;
-				$real    = count( $stack );
+				$real    = $depth + 1;
 				if ( $real === $level || $own ) {
 					return $tag;
 				}
