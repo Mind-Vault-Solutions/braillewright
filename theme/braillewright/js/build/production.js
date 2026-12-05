@@ -403,3 +403,20 @@ function openDropdown(e){
         this.className = this.className.replace('closed', '');
     }
 }
+
+// Jetpack draws the related posts once the page has loaded, each title as an h4. The heading above them is
+// announced as level 2 (functions.php), so these are level 3, and no level is skipped after the post's title.
+(function () {
+    var box = document.getElementById('jp-relatedposts');
+    if ( ! box || ! box.querySelector('h3[aria-level="2"]') || typeof MutationObserver === 'undefined' ) {
+        return;
+    }
+    function setLevels() {
+        var titles = box.querySelectorAll('h4.jp-relatedposts-post-title:not([aria-level])');
+        for ( var i = 0; i < titles.length; i++ ) {
+            titles[i].setAttribute('aria-level', '3');
+        }
+    }
+    setLevels();
+    new MutationObserver(setLevels).observe(box, { childList: true, subtree: true });
+}());

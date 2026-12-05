@@ -11,6 +11,10 @@
  *   and braille displays skip it, and it drops out of the link's spoken name. Every menu printed by
  *   wp_nav_menu() goes through the nav_menu_item_title filter, so the main menu, its dropdowns and the phone
  *   menu are all covered. A label that is nothing but emoji is left alone, so no link loses its name.
+ *   Each run also has a fixed width (.menu-emoji in style.css). WordPress puts a picture in the place of every
+ *   emoji once the page has loaded, narrower than most systems' own, so the menu's lines broke anew and the
+ *   whole page jumped: 0.15 on an issue of Top Tech Tidbits, whose menu has 32 of them (measured 2026-12-04;
+ *   Google calls more than 0.1 in need of improvement). The width is the one the pictures take.
  * - Browser tab: emoji are removed from the document title, whoever writes it (WordPress, or Yoast through
  *   pre_get_document_title), because a <title> cannot hide part of its text and screen readers announce it on
  *   every page load. A title that is nothing but emoji is left alone.
@@ -65,6 +69,31 @@ if ( ! function_exists( 'braillewright_emoji_has_words' ) ) {
 	}
 }
 
+if ( ! function_exists( 'braillewright_emoji_count' ) ) {
+	/**
+	 * How many pictures a run of emoji shows. A flag is one, and so is a family joined by zero-width joiners, a
+	 * heart with its selector and a hand with its skin tone.
+	 *
+	 * Counted here, not with \X: PCRE2 10.42, which sites on PHP 8.3 have, takes two emoji side by side for one
+	 * (10.44 does not; both seen on 2026-12-04).
+	 *
+	 * @param string $run Emoji, as braillewright_breadcrumbs_emoji_pattern() finds them, and nothing else.
+	 * @return int 0 for a run that is only a mark on the character before it, such as a keycap's.
+	 */
+	function braillewright_emoji_count( $run ) {
+		$bare = preg_replace(
+			array(
+				'/\x{200D}./u',
+				'/[\x{200D}\x{FE0E}\x{FE0F}\x{20E3}\x{1F3FB}-\x{1F3FF}\x{E0020}-\x{E007F}]/u',
+				'/[\x{1F1E6}-\x{1F1FF}]{2}/u',
+			),
+			array( '', '', 'F' ),
+			(string) $run
+		);
+		return is_string( $bare ) ? (int) preg_match_all( '/./us', $bare ) : 1;
+	}
+}
+
 if ( ! function_exists( 'braillewright_emoji_hide_from_screen_readers' ) ) {
 	/**
 	 * Wrap each run of emoji in a label in <span aria-hidden="true">, outside any tag.
@@ -92,7 +121,11 @@ if ( ! function_exists( 'braillewright_emoji_hide_from_screen_readers' ) ) {
 			$wrapped = preg_replace_callback(
 				$run,
 				function ( $m ) {
-					return '<span aria-hidden="true">' . $m[0] . '</span>';
+					$many = braillewright_emoji_count( $m[0] );
+					if ( $many < 1 ) {
+						return '<span aria-hidden="true">' . $m[0] . '</span>';
+					}
+					return '<span class="menu-emoji" aria-hidden="true"' . ( $many > 1 ? ' style="--menu-emoji: ' . $many . '"' : '' ) . '>' . $m[0] . '</span>';
 				},
 				braillewright_emoji_decode_entities( $part )
 			);

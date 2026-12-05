@@ -31,15 +31,11 @@ function braillewright_options_content() {
 		<div class="sidebar">
 			<div class="dashboard-widget">
 				<h4>More Amazing Resources</h4>
-				<ul>
-					<li><a href="https://github.com/MVSLTD/braillewright/issues" target="_blank" rel="noopener noreferrer">Support (GitHub Issues)</a></li>
-					<li><a href="https://github.com/MVSLTD/braillewright/releases" target="_blank" rel="noopener noreferrer">Changelog (GitHub Releases)</a></li>
-				</ul>
-			</div>
-			<div class="dashboard-widget">
-				<h4>User Reviews</h4>
-				<img src="<?php echo esc_url( trailingslashit( get_template_directory_uri() ) . 'assets/images/reviews.png' ); ?>" alt="<?php esc_attr_e( 'Rating summary: 5 out of 5 stars, from 31 five-star reviews and 2 four-star reviews.', 'braillewright' ); ?>" />
 				<p>Braillewright is maintained in-house. See the GitHub repository for the changelog and to file issues.</p>
+				<ul>
+					<li><a href="https://github.com/Mind-Vault-Solutions/braillewright/issues" target="_blank" rel="noopener noreferrer">Support (GitHub Issues)</a></li>
+					<li><a href="https://github.com/Mind-Vault-Solutions/braillewright/releases" target="_blank" rel="noopener noreferrer">Changelog (GitHub Releases)</a></li>
+				</ul>
 			</div>
 			<div class="dashboard-widget">
 				<h4>Reset Customizer Settings</h4>

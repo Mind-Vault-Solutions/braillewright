@@ -2314,10 +2314,11 @@ function braillewright_features_add_customizer_content( $wp_customize ) {
 	$wp_customize->add_control(
 		'footer_text',
 		array(
-			'label'    => __( 'Edit the text in your footer', 'braillewright' ),
-			'section'  => 'braillewright_features_footer_text',
-			'settings' => 'footer_text',
-			'type'     => 'textarea',
+			'label'       => __( 'Edit the text in your footer', 'braillewright' ),
+			'description' => __( 'Write {year} where the year belongs, for example "2004 - {year}", and it changes by itself every January.', 'braillewright' ),
+			'section'     => 'braillewright_features_footer_text',
+			'settings'    => 'footer_text',
+			'type'        => 'textarea',
 		)
 	);
 }

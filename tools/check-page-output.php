@@ -1,0 +1,248 @@
+<?php
+/**
+ * Braillewright - check: what the theme prints around a page's words.
+ *
+ * WHY THIS EXISTS
+ * ---------------
+ * Six things the theme printed wrong, or not at all, until 2.0.24. None of them raises an error, none is
+ * visible to pa11y, and each would come back without a sound:
+ *
+ *   1. Featured pictures came without srcset and sizes: the list of allowed HTML took them away, and a phone
+ *      loaded the 1920-pixel file to show it 366 pixels wide.
+ *   2. The logo was printed with one address for every screen and without width and height; the header
+ *      picture was a background. donnajodhan.com's phones loaded 1.6 MB for the two.
+ *   3. A picture in a post that says "width: 100%; height: auto" held no place until it arrived, though its
+ *      file name says its shape.
+ *   4. Emoji in the menu had no width of their own, so the menu broke anew when WordPress put pictures in
+ *      their place (inc/emoji.php).
+ *   5. "Comments closed" stood under every post of a list on a site without comments.
+ *   6. A footer year had to be changed by hand every January, and Roboto was loaded twice when it was chosen
+ *      by name.
+ *   Also what came with GitHub issue 83: two search forms on one page shared one field id.
+ *
+ * Read-only on a real site: it uses a picture and a post that are there, and every setting is set in memory.
+ * On a fresh wp-env, which has no picture, it adds a library entry without a file.
+ *
+ * Run it with WP-CLI against any install running the theme:
+ *     wp eval-file tools/check-page-output.php
+ * CI runs it in the Accessibility job, inside wp-env, where .wp-env.json maps tools/ to
+ * wp-content/braillewright-tools/. It fails on 2.0.23 (shown on TTT staging, 2026-12-04).
+ *
+ * phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- every echo below is
+ * CLI diagnostic text written to a terminal, never rendered as HTML.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$braillewright_results = array();
+$braillewright_check   = function ( $name, $ok, $saw = '' ) use ( &$braillewright_results ) {
+	$braillewright_results[] = (bool) $ok;
+	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . ( $ok || '' === $saw ? '' : "\n       saw: " . substr( preg_replace( '/\s+/', ' ', (string) $saw ), 0, 400 ) ) . "\n";
+};
+$braillewright_print   = function ( $callback ) {
+	ob_start();
+	$callback();
+	return (string) ob_get_clean();
+};
+$braillewright_mod     = function ( $name, $value ) {
+	add_filter(
+		'theme_mod_' . $name,
+		function () use ( $value ) {
+			return $value;
+		},
+		999
+	);
+};
+
+// A picture of at least 1200 pixels that has smaller files.
+$braillewright_picture = 0;
+foreach ( get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_mime_type' => 'image',
+		'post_status'    => 'inherit',
+		'numberposts'    => 200,
+		'fields'         => 'ids',
+	)
+) as $braillewright_id ) {
+	$braillewright_meta = wp_get_attachment_metadata( $braillewright_id );
+	if ( is_array( $braillewright_meta ) && isset( $braillewright_meta['width'], $braillewright_meta['sizes'] ) && $braillewright_meta['width'] >= 1200 && count( $braillewright_meta['sizes'] ) >= 3 && wp_get_attachment_image_srcset( $braillewright_id, 'full' ) ) {
+		$braillewright_picture = $braillewright_id;
+		break;
+	}
+}
+if ( ! $braillewright_picture && preg_match( '/^(localhost|127\.0\.0\.1)/', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
+	$braillewright_picture = wp_insert_attachment(
+		array(
+			'post_title'     => 'braillewright check',
+			'post_mime_type' => 'image/jpeg',
+			'post_status'    => 'inherit',
+		),
+		'2026/12/check-1920x1080.jpg'
+	);
+	$braillewright_sizes   = array();
+	foreach ( array( 300, 768, 1024, 1536 ) as $braillewright_width ) {
+		$braillewright_height = (int) round( $braillewright_width * 9 / 16 );
+
+		$braillewright_sizes[ 'w' . $braillewright_width ] = array(
+			'file'      => "check-1920x1080-{$braillewright_width}x{$braillewright_height}.jpg",
+			'width'     => $braillewright_width,
+			'height'    => $braillewright_height,
+			'mime-type' => 'image/jpeg',
+		);
+	}
+	wp_update_attachment_metadata(
+		$braillewright_picture,
+		array(
+			'width'  => 1920,
+			'height' => 1080,
+			'file'   => '2026/12/check-1920x1080.jpg',
+			'sizes'  => $braillewright_sizes,
+		)
+	);
+	update_post_meta( $braillewright_picture, '_wp_attachment_image_alt', 'A check' );
+}
+$braillewright_found = get_posts( array( 'numberposts' => 1 ) );
+if ( ! $braillewright_picture || ! $braillewright_found ) {
+	echo "FAIL: no picture with smaller files, or no post, to test with\n";
+	exit( 1 );
+}
+$braillewright_address = wp_get_attachment_url( $braillewright_picture );
+$braillewright_before  = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+$GLOBALS['post']       = $braillewright_found[0]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the theme's functions read the current post; put back below.
+setup_postdata( $GLOBALS['post'] );
+
+// 1. Featured picture.
+add_filter(
+	'post_thumbnail_id',
+	function () use ( $braillewright_picture ) {
+		return $braillewright_picture;
+	}
+);
+$braillewright_out = $braillewright_print( 'braillewright_featured_image' );
+$braillewright_check( 'a featured picture offers smaller files', preg_match( '/\ssrcset="[^"]+\d+w,[^"]+\d+w/', $braillewright_out ), $braillewright_out );
+$braillewright_check( 'and says how wide the column is', preg_match( '/\ssizes="(?:auto, )?\(min-width: 1463px\) (?:813|1300)px, /', $braillewright_out ), $braillewright_out );
+$braillewright_check( 'and keeps its width and height', preg_match( '/\swidth="\d+"/', $braillewright_out ) && preg_match( '/\sheight="\d+"/', $braillewright_out ), $braillewright_out );
+
+// 2. Logo and header picture.
+$braillewright_mod( 'logo_upload', $braillewright_address );
+$braillewright_mod( 'logo_size', 750 );
+$braillewright_out = $braillewright_print(
+	function () {
+		get_template_part( 'logo' );
+	}
+);
+$braillewright_check( 'the logo has its width and height', preg_match( '/<img[^>]*\bwidth="\d{3,}"[^>]*\bheight="\d{2,}"/', $braillewright_out ), $braillewright_out );
+$braillewright_check( 'and smaller files for the size the Customizer says', preg_match( '/\ssrcset="[^"]+\d+w,/', $braillewright_out ) && false !== strpos( $braillewright_out, 'sizes="(min-width: 844px) 750px, 89vw"' ), $braillewright_out );
+$braillewright_check( 'and its class, its text and the link home', preg_match( '/<a [^>]*>.*<img[^>]*\balt="[^"]+"/s', $braillewright_out ) && preg_match( '/<img[^>]*\bclass=.logo./', $braillewright_out ), $braillewright_out );
+$braillewright_mod( 'header_image_upload', $braillewright_address );
+$braillewright_mod( 'header_image_type', 'image' );
+$braillewright_mod( 'header_image_homepage', 'no' );
+$braillewright_out = $braillewright_print( 'braillewright_features_output_header_image' );
+$braillewright_check( 'the header picture is a picture with smaller files', preg_match( '/<span[^>]*id="header-image"[^>]*><img[^>]*\ssrcset="[^"]+\d+w,/', $braillewright_out ) && false === strpos( $braillewright_out, 'background-image' ), $braillewright_out );
+$braillewright_mod( 'logo_upload', 'https://example.org/somewhere-else.png' );
+$braillewright_out = $braillewright_print(
+	function () {
+		get_template_part( 'logo' );
+	}
+);
+$braillewright_check( 'a logo from another site is still printed', false !== strpos( $braillewright_out, 'https://example.org/somewhere-else.png' ) && preg_match( '/<img[^>]*\balt="[^"]+"/', $braillewright_out ), $braillewright_out );
+
+// 3. The place of a picture in a text.
+$braillewright_place = function ( $html ) {
+	return function_exists( 'braillewright_images_hold_place' ) ? braillewright_images_hold_place( $html ) : $html;
+};
+$braillewright_style = 'style="box-sizing: border-box; width: 100%; max-width: 960px; height: auto;"';
+$braillewright_out   = $braillewright_place( '<p><img src="https://i0.wp.com/x.org/a/logo-1-960x360-at-60.jpg?ssl=1" alt="A" ' . $braillewright_style . '></p>' );
+$braillewright_check( 'a picture whose name says its shape gets that shape', false !== strpos( $braillewright_out, 'height: auto; aspect-ratio: auto 960 / 360;"' ), $braillewright_out );
+$braillewright_same = true;
+foreach ( array(
+	'<img src="/a/logo-960x360.jpg" width="960" height="360" ' . $braillewright_style . '>',
+	'<img src="/a/logo.jpg" ' . $braillewright_style . '>',
+	'<img src="/a/logo-960x360.jpg">',
+	'<img src="/a/logo-960x360.jpg" style="width: 200px">',
+	'<img src="/a/photo.jpg?resize=960x360" ' . $braillewright_style . '>',
+	'no picture at all',
+) as $braillewright_html ) {
+	if ( $braillewright_place( $braillewright_html ) !== $braillewright_html ) {
+		$braillewright_same = $braillewright_html;
+	}
+}
+$braillewright_check( 'and six others are left exactly as they are', true === $braillewright_same, $braillewright_same );
+
+// 4. Emoji in a menu label.
+$braillewright_out = apply_filters( 'nav_menu_item_title', 'Newsletters ' . html_entity_decode( '&#x1f4f0;', ENT_QUOTES, 'UTF-8' ), null, null, 0 );
+$braillewright_check( 'an emoji in a menu label is silent and has a place of its own', false !== strpos( $braillewright_out, '<span class="menu-emoji" aria-hidden="true">' ), $braillewright_out );
+// How many places a label gets. PCRE's own count is wrong for two side by side before 10.43, so the theme counts.
+$braillewright_bad_counts = array();
+foreach ( array(
+	'&#x1f4f0;'                                           => 1,
+	'&#x1f4f0;&#x2753;'                                   => 2,
+	'&#x1f4f0;&#x2753;&#x1f31f;'                          => 3,
+	'&#x2764;&#xfe0f;'                                    => 1,
+	'&#x2764;&#xfe0f;&#x1f4f0;'                           => 2,
+	'&#x1f1e8;&#x1f1e6;'                                  => 1,
+	'&#x1f1e8;&#x1f1e6;&#x1f1fa;&#x1f1f8;'                => 2,
+	'&#x1f468;&#x200d;&#x1f469;&#x200d;&#x1f467;'         => 1,
+	'&#x1f469;&#x1f3fd;&#x200d;&#x1f680;'                 => 1,
+	'&#x1f468;&#x200d;&#x1f469;&#x200d;&#x1f467;&#x2753;' => 2,
+) as $braillewright_emoji => $braillewright_places ) {
+	$braillewright_out = apply_filters( 'nav_menu_item_title', 'A label ' . html_entity_decode( $braillewright_emoji, ENT_QUOTES, 'UTF-8' ), null, null, 0 );
+	$braillewright_saw = preg_match( '/class="menu-emoji"/', $braillewright_out ) ? ( preg_match( '/--menu-emoji: (\d+)/', $braillewright_out, $braillewright_match ) ? (int) $braillewright_match[1] : 1 ) : 0;
+	if ( $braillewright_saw !== $braillewright_places ) {
+		$braillewright_bad_counts[] = "$braillewright_emoji: $braillewright_saw, not $braillewright_places";
+	}
+}
+$braillewright_check( 'ten labels with one, two or three of them get as many places', ! $braillewright_bad_counts, implode( '; ', $braillewright_bad_counts ) );
+
+// 5. Comments in a list.
+$braillewright_link = function () {
+	get_template_part( 'content/comments-link' );
+};
+foreach ( array(
+	array( false, 0, true, 'closed and none: nothing' ),
+	array( true, 0, false, 'open and none: the link to the first comment' ),
+	array( false, 2, false, 'closed and two: the link to them' ),
+) as $braillewright_case ) {
+	$braillewright_open = function () use ( $braillewright_case ) {
+		return $braillewright_case[0];
+	};
+	$braillewright_many = function () use ( $braillewright_case ) {
+		return $braillewright_case[1];
+	};
+	add_filter( 'comments_open', $braillewright_open, 999 );
+	add_filter( 'get_comments_number', $braillewright_many, 999 );
+	$braillewright_out = $braillewright_print( $braillewright_link );
+	remove_filter( 'comments_open', $braillewright_open, 999 );
+	remove_filter( 'get_comments_number', $braillewright_many, 999 );
+	$braillewright_check( 'comments in a list, ' . $braillewright_case[3], $braillewright_case[2] ? '' === trim( $braillewright_out ) : false !== strpos( $braillewright_out, '<a href=' ), $braillewright_out );
+}
+
+// 6. The footer's year, and Roboto once.
+$braillewright_mod( 'footer_text', 'A Site | 2004 - {year} | All rights reserved.' );
+$braillewright_out = apply_filters( 'braillewright_footer_text', '' );
+$braillewright_check( 'the footer says this year', 'A Site | 2004 - ' . wp_date( 'Y' ) . ' | All rights reserved.' === $braillewright_out, $braillewright_out );
+$braillewright_fonts = function ( $family ) use ( $braillewright_mod ) {
+	$braillewright_mod( 'primary_font', $family );
+	wp_dequeue_style( 'braillewright-features-primary-google-fonts' );
+	braillewright_features_register_new_font();
+	return wp_style_is( 'braillewright-features-primary-google-fonts', 'enqueued' );
+};
+$braillewright_check( 'Roboto chosen by name is not loaded a second time', false === $braillewright_fonts( 'Roboto' ) );
+$braillewright_check( 'another font is loaded', true === $braillewright_fonts( 'Lato' ) );
+
+// Issue 83: two search forms on one page.
+$braillewright_out = get_search_form( array( 'echo' => false, 'aria_label' => 'Search again' ) ) . get_search_form( array( 'echo' => false ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- one line reads better here.
+preg_match_all( '/<input id="([^"]+)" type="search"/', $braillewright_out, $braillewright_ids );
+$braillewright_check( 'two search forms have two field ids, and one can be named', 2 === count( array_unique( $braillewright_ids[1] ) ) && 1 === substr_count( $braillewright_out, 'aria-label="Search again"' ), $braillewright_out );
+$braillewright_out = apply_filters( 'jetpack_relatedposts_filter_headline', '<h3 class="jp-relatedposts-headline"><em>Related</em></h3>' );
+$braillewright_check( 'Jetpack\'s "Related" is announced one level under the post\'s title', false !== strpos( $braillewright_out, '<h3 aria-level="2" class="jp-relatedposts-headline">' ), $braillewright_out );
+
+wp_reset_postdata();
+$GLOBALS['post'] = $braillewright_before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back as it was.
+
+$braillewright_bad = count( array_filter( $braillewright_results, function ( $ok ) { return ! $ok; } ) ); // phpcs:ignore Universal.FunctionDeclarations.NoLongClosures, PEAR.Functions.FunctionCallSignature, Generic.Functions.OpeningFunctionBraceKernighanRitchie -- one line reads better here.
+echo $braillewright_bad ? "FAILED: $braillewright_bad of " . count( $braillewright_results ) . " checks\n" : 'PASSED: ' . count( $braillewright_results ) . " checks\n";
+exit( $braillewright_bad ? 1 : 0 );

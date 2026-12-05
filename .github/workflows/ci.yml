@@ -211,6 +211,10 @@ jobs:
       # first rebuild found the Customizer preview's footer credit had drifted from source.
       - name: Minified scripts match their sources [BLOCKING]
         run: node tools/build-js.js --check
+      # Added 2026-12-04 with 2.0.24: the theme's pages fetch small fonts that hold only its own icons. An icon that
+      # is added to the theme and not to them would come from the big fonts again, 274 KB a page.
+      - name: The small icon fonts hold every icon the theme prints [BLOCKING]
+        run: python -X utf8 tools/build-icon-fonts.py --check
       - name: Every enqueued asset exists on disk [BLOCKING]
         run: python -X utf8 tools/check-enqueued-assets.py
       # Added 2026-08-25. The check above asks "does every enqueued FILE exist?";
@@ -254,6 +258,11 @@ jobs:
       # check without the fix: "FAILED: 4 of 8 checks", exit code 1), 2026-11-03.
       - name: The theme's Yoast description filter cuts only its own Continue reading tail [BLOCKING]
         run: npx wp-env run cli wp eval-file wp-content/braillewright-tools/check-yoast-og-description.php
+      # Added 2026-12-04 with 2.0.24: responsive pictures, the place they hold, emoji in the menu, comments in a
+      # list, the footer's year, and what came with GitHub issue 83. Each was wrong without any error, and pa11y
+      # sees none of them. The check fails on 2.0.23: shown on TTT staging before the change.
+      - name: Pictures, menu emoji, comment links, the footer year and search forms [BLOCKING]
+        run: npx wp-env run cli wp eval-file wp-content/braillewright-tools/check-page-output.php
       - name: pa11y-ci (WCAG2AA — axe + HTML_CodeSniffer) [BLOCKING]
         run: npx pa11y-ci --json > pa11y-report.json
       - name: Lighthouse CI (accessibility category)

@@ -13,23 +13,15 @@ function braillewright_features_output_header_image() {
 		return;
 	}
 	if ( $header_image && $header_image_type != 'video' ) {
+		// A picture of its own since 2.0.24, shown exactly as the background was (features/styles/style.css): a
+		// browser finds it early and takes the file that fits its screen. Its text is the picture's own.
 		$image_id = attachment_url_to_postid( $header_image );
-		$alt_text = false;
-		if ( $image_id ) {
-			$alt_text = get_post_meta( $image_id, '_wp_attachment_image_alt', true );
+		$alt_text = $image_id ? (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) : '';
+		$picture  = braillewright_images_tag( $image_id, 'header-image-picture', $alt_text, '100vw' );
+		if ( '' === $picture ) {
+			$picture = '<img class="header-image-picture" src="' . esc_url( $header_image ) . '" alt="" />';
 		}
-
-		if ( $alt_text ) {
-			echo '<span id="header-image" class="header-image" 
-					style="background-image: url(\'' . esc_url( $header_image ) . '\')" 
-					role="img"
-					aria-label="' . esc_attr( $alt_text ) . '"
-				  >';
-		} else {
-			echo '<span id="header-image" class="header-image" 
-				style="background-image: url(\'' . esc_url( $header_image ) . '\')" 
-			>';
-		}
+		echo '<span id="header-image" class="header-image">' . wp_kses( $picture, braillewright_images_allowed_html() );
 		if ( ! empty( $link ) ) {
 			echo '<a href="' . esc_url( $link ) . '">' . esc_html__( 'Visit Page', 'braillewright' ) . '</a>';
 		}
