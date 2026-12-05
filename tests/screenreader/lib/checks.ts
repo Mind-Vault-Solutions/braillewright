@@ -120,6 +120,30 @@ export interface ScreenReader {
     spokenPhraseLog(): Promise<string[]>;
 }
 
+/** What one walk by heading heard, and whether it was really the page under test that it read. */
+export interface HeadingWalk {
+    /** Everything announced, lowercased, one phrase a line. */
+    speech: string;
+    /** The page's own first h1, from the DOM. */
+    h1: string;
+    /** Was that h1 announced? */
+    heardH1: boolean;
+    /** The path the browser ended on, when it is not the page under test; otherwise "". */
+    strayedTo: string;
+    /** One line for the log. It holds paths only: staging's address never goes into a public log or report. */
+    note: string;
+}
+
+/** Letters and digits only: NVDA splits "OneCourt" into "one court", and both say "and" for "&". */
+function squash(text: string): string {
+    return text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+}
+
+function pathOf(url: string): string {
+    const u = new URL(url);
+    return u.pathname + u.search;
+}
+
 /**
  * Walk the page by HEADING and capture what the screen reader announces.
  *
@@ -139,36 +163,73 @@ export interface ScreenReader {
  * mode ready on the first try) returns immediately with no added wait, and a
  * genuinely missing heading still fails honestly after the retries -- the
  * assertion is never relaxed.
+ *
+ * A walk also has to say WHERE it was. From June to December 2026 the issue spec
+ * passed every night on words it had read on another page (see reachPage), because
+ * "top tech tidbits" is in a heading on nearly every page of that site. So each pass
+ * starts on the page under test and is only good when the browser is still on it and
+ * the page's own h1 was announced; expectOwnPage() fails the spec otherwise.
  */
 export async function collectHeadingWalk(
+    page: Page,
     sr: any,
     headingCommand: any,
     maxSteps = 30,
     { attempts = 3, settleMs = 1500 }: { attempts?: number; settleMs?: number } = {},
-): Promise<string> {
-    let speech = "";
+): Promise<HeadingWalk> {
+    const start = page.url();
+    const h1 = ((await page.locator("h1").first().textContent()) ?? "").replace(/\s+/g, " ").trim();
+    let walk: HeadingWalk = { speech: "", h1, heardH1: false, strayedTo: "", note: "" };
     for (let attempt = 1; attempt <= attempts; attempt++) {
-        speech = await walkHeadingsOnce(sr, headingCommand, maxSteps);
-        // "heading" present => browse-mode heading nav actually engaged, so judge
-        // the content as-is. Absent => the virtual buffer was not ready (the known
-        // CI flake); settle and retry rather than report a false a11y failure.
-        if (speech.includes("heading")) {
+        if (pathOf(page.url()) !== pathOf(start)) {
+            await page.goto(start, { waitUntil: "load" });
+        }
+        const speech = await walkHeadingsOnce(page, sr, headingCommand, maxSteps);
+        const end = pathOf(page.url());
+        const heardH1 = squash(h1) !== "" && squash(speech).includes(squash(h1));
+        const strayedTo = end === pathOf(start) ? "" : end;
+        walk = {
+            speech,
+            h1,
+            heardH1,
+            strayedTo,
+            note:
+                `page ${pathOf(start)}` +
+                (strayedTo ? `, but the browser ended on ${strayedTo}` : "") +
+                `; its h1 "${h1}" was ${heardH1 ? "" : "NOT "}announced (pass ${attempt} of ${attempts})`,
+        };
+        // No "heading" at all => the virtual buffer was not ready (the known CI flake);
+        // settle and retry rather than report a false a11y failure.
+        if (speech.includes("heading") && heardH1 && !strayedTo) {
             break;
         }
+        console.log(`[walk again] ${walk.note}`);
         if (attempt < attempts) {
             await new Promise((resolve) => setTimeout(resolve, settleMs));
         }
     }
-    return speech;
+    return walk;
+}
+
+/** Fails unless the walk read the page under test: same address, and its own h1 announced. */
+export function expectOwnPage(walk: HeadingWalk): void {
+    expect(walk.strayedTo, `the walk left the page under test: ${walk.note}`).toBe("");
+    expect(walk.heardH1, `the page's own h1 was never announced: ${walk.note}`).toBe(true);
+}
+
+/** Put the screen reader at the top of the page. */
+async function reachPage(page: Page, sr: any): Promise<void> {
+    await sr.navigateToWebContent();
 }
 
 /** A single heading-navigation pass; returns the joined speech, lowercased. */
 async function walkHeadingsOnce(
+    page: Page,
     sr: any,
     headingCommand: any,
     maxSteps: number,
 ): Promise<string> {
-    await sr.navigateToWebContent();
+    await reachPage(page, sr);
     const phrases: string[] = [(await sr.lastSpokenPhrase()) ?? ""];
     let prev = "";
     for (let i = 0; i < maxSteps; i++) {

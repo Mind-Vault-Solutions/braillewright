@@ -5,6 +5,7 @@ import {
     BRAND,
     assertHomeStructure,
     collectHeadingWalk,
+    expectOwnPage,
     expectSpoken,
 } from "./lib/checks";
 
@@ -16,11 +17,12 @@ test.describe("Braillewright home — NVDA", () => {
         await assertHomeStructure(page);
 
         // 2) What NVDA actually announces walking the page chrome.
-        const speech = await collectHeadingWalk(nvda, nvda.keyboardCommands.moveToNextHeading);
-        console.log(`[NVDA home spoken log]\n${speech}`);
+        const walk = await collectHeadingWalk(page, nvda, nvda.keyboardCommands.moveToNextHeading);
+        console.log(`[NVDA home spoken log] ${walk.note}\n${walk.speech}`);
+        expectOwnPage(walk);
         // Heading navigation is reliable where linear next() was flaky; the landmark
         // structure is verified deterministically in assertHomeStructure above.
-        expectSpoken(speech, ["heading", BRAND]);
+        expectSpoken(walk.speech, ["heading", BRAND]);
     });
 
     test("primary nav toggle exposes expanded/collapsed state (mobile)", async ({ page, nvda }) => {
