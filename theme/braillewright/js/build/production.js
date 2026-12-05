@@ -420,3 +420,40 @@ function openDropdown(e){
     setLevels();
     new MutationObserver(setLevels).observe(box, { childList: true, subtree: true });
 }());
+
+// A frame in a post with no name (a Formsite form, whose own script draws its frame with an empty title, or a Google
+// calendar pasted without one) is announced by screen readers as "frame" and nothing else. It gets the kind of thing it
+// is and the page's title, as "Form: Speaking Engagements". Frames that already have a name keep it. (2.0.27)
+(function () {
+    var area = document.querySelector('.post-content');
+    if ( ! area ) {
+        return;
+    }
+    var heading = document.querySelector('h1.post-title, h1');
+    var page = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : document.title;
+    function kind(src) {
+        if ( /formsite\.com/i.test(src) ) {
+            return 'Form';
+        }
+        if ( /calendar\.google\.com/i.test(src) ) {
+            return 'Calendar';
+        }
+        if ( /youtube(-nocookie)?\.com|vimeo\.com/i.test(src) ) {
+            return 'Video';
+        }
+        return 'Embedded content';
+    }
+    function name() {
+        var frames = area.querySelectorAll('iframe');
+        for ( var i = 0; i < frames.length; i++ ) {
+            var own = frames[i].getAttribute('title');
+            if ( ( ! own || ! own.trim() ) && ! frames[i].getAttribute('aria-label') && ! frames[i].getAttribute('aria-labelledby') ) {
+                frames[i].setAttribute('title', kind(frames[i].getAttribute('src') || '') + ( page ? ': ' + page : '' ));
+            }
+        }
+    }
+    name();
+    if ( typeof MutationObserver !== 'undefined' ) {
+        new MutationObserver(name).observe(area, { childList: true, subtree: true });
+    }
+}());

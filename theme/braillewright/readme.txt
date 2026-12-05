@@ -25,6 +25,7 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
 = 2.0.27 =
 * Headings in a post that skip a level, such as a list's level 4 titles straight under the page's title, are announced at the level they really have, so a reader who moves by headings meets no gap. They look the same.
 * A picture link with no words, beside a title link to the same post, is skipped by screen readers and the keyboard, so each post in a list is announced once.
+* A frame in a post with no name, such as a Formsite form or a Google calendar, is announced as what it is with the page's title, as "Form: Speaking Engagements", instead of only "frame".
 
 = 2.0.26 =
 * A Dark Mode switch for readers, off until a site turns it on (Customizer > Dark Mode). When it is on, a "Dark Mode" button sits beside the icons in the header. A reader who presses it reads every page of the site on a dark background until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep the site's own colors.
