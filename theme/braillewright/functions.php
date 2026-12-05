@@ -27,6 +27,7 @@ require_once trailingslashit( get_template_directory() ) . 'inc/dropdown-menu.ph
 require_once trailingslashit( get_template_directory() ) . 'inc/customizer-order.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/emoji.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/dark-mode.php';
+require_once trailingslashit( get_template_directory() ) . 'inc/content-outline.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/images.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/last-updated-meta-box.php';
 require_once trailingslashit( get_template_directory() ) . 'inc/scripts.php';

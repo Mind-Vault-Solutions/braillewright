@@ -20,6 +20,7 @@
  *      by name.
  *   Also what came with GitHub issue 83: two search forms on one page shared one field id.
  *   And since 2.0.26, the dark mode switch: nothing while it is off, its parts when it is on (7).
+ *   And since 2.0.27, a post's own outline: headings that jump a level, and wordless picture links (8).
  *
  * Read-only on a real site: it uses a picture and a post that are there, and every setting is set in memory.
  * On a fresh wp-env, which has no picture, it adds a library entry without a file.
@@ -263,6 +264,21 @@ foreach ( $braillewright_rules[1] as $braillewright_selectors ) {
 	}
 }
 $braillewright_check( 'and the dark colors, every rule under html.braillewright-dark', false !== strpos( $braillewright_out, 'html.braillewright-dark body' ) && ! $braillewright_leaks, implode( ' | ', $braillewright_leaks ) );
+
+// 8. A post's own outline (2.0.27): a heading that jumps a level gets its level in the outline as aria-level, and a wordless
+// picture link with a worded twin is hidden from screen readers and the keyboard. Nothing else in the content changes.
+$braillewright_list = '<h4 class="pt-cv-title"><a href="/a">A</a></h4><h4 class="pt-cv-title"><a href="/b">B</a></h4>';
+$braillewright_out  = braillewright_content_levels( $braillewright_list );
+$braillewright_check( 'a list of level 4 titles under the page title: every one is level 2, the tags stay', 2 === substr_count( $braillewright_out, '<h4 aria-level="2" class="pt-cv-title">' ) && str_replace( ' aria-level="2"', '', $braillewright_out ) === $braillewright_list, $braillewright_out );
+$braillewright_out = braillewright_content_levels( '<h2>a</h2><h4>b</h4><h3>c</h3><h2>d</h2><h3>e</h3>' );
+$braillewright_check( 'an h4 under an h2 is level 3; headings in order are left alone', '<h2>a</h2><h4 aria-level="3">b</h4><h3>c</h3><h2>d</h2><h3>e</h3>' === $braillewright_out, $braillewright_out );
+$braillewright_out = braillewright_content_levels( '<h3 aria-level="2" class="sd-title">Share</h3><h1>T</h1><h3>x</h3>' );
+$braillewright_check( 'a heading\'s own aria-level is kept, and an h1 starts the outline again', '<h3 aria-level="2" class="sd-title">Share</h3><h1>T</h1><h3 aria-level="2">x</h3>' === $braillewright_out, $braillewright_out );
+$braillewright_list = '<a class="pt-cv-href-thumbnail" href="https://example.org/p"><img src="x.jpg" alt=""></a><h4><a href="https://example.org/p">Post</a></h4><a href="https://example.org/q"><img src="y.jpg" alt=""></a>';
+$braillewright_out  = braillewright_content_quiet_picture_links( $braillewright_list );
+$braillewright_check( 'a wordless picture link with a worded twin is hidden and skipped; one without a twin stays', 1 === substr_count( $braillewright_out, '<a aria-hidden="true" tabindex="-1" class="pt-cv-href-thumbnail" href="https://example.org/p">' ) && false !== strpos( $braillewright_out, '<a href="https://example.org/q"><img' ), $braillewright_out );
+$braillewright_list = '<a href="https://example.org/p"><img src="x.jpg" alt="A picture"></a><a href="https://example.org/p">Post</a>';
+$braillewright_check( 'and a picture link with a description is left as it is', braillewright_content_quiet_picture_links( $braillewright_list ) === $braillewright_list, braillewright_content_quiet_picture_links( $braillewright_list ) );
 
 wp_reset_postdata();
 $GLOBALS['post'] = $braillewright_before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back as it was.
