@@ -279,6 +279,9 @@ $braillewright_out  = braillewright_content_quiet_picture_links( $braillewright_
 $braillewright_check( 'a wordless picture link with a worded twin is hidden and skipped; one without a twin stays', 1 === substr_count( $braillewright_out, '<a aria-hidden="true" tabindex="-1" class="pt-cv-href-thumbnail" href="https://example.org/p">' ) && false !== strpos( $braillewright_out, '<a href="https://example.org/q"><img' ), $braillewright_out );
 $braillewright_list = '<a href="https://example.org/p"><img src="x.jpg" alt="A picture"></a><a href="https://example.org/p">Post</a>';
 $braillewright_check( 'and a picture link with a description is left as it is', braillewright_content_quiet_picture_links( $braillewright_list ) === $braillewright_list, braillewright_content_quiet_picture_links( $braillewright_list ) );
+$braillewright_list = '<a href="https://example.org/p" class="pt-cv-href-thumbnail pt-cv-thumb-default" ></a><h4><a href="https://example.org/p">Post</a></h4><a name="form1" id="formAnchor1"></a>';
+$braillewright_out  = braillewright_content_quiet_picture_links( $braillewright_list );
+$braillewright_check( 'an empty link with a worded twin is hidden and skipped too (2.0.28); an anchor without an address stays', 0 === strpos( $braillewright_out, '<a aria-hidden="true" tabindex="-1" href="https://example.org/p"' ) && false !== strpos( $braillewright_out, '<a name="form1" id="formAnchor1"></a>' ), $braillewright_out );
 
 wp_reset_postdata();
 $GLOBALS['post'] = $braillewright_before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back as it was.
