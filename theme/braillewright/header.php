@@ -40,6 +40,7 @@ if ( function_exists( 'wp_body_open' ) ) {
 				<div class="icon-container">
 					<?php braillewright_social_icons_output(); ?>
 					<?php get_template_part( 'content/search-bar' ); ?>
+					<?php braillewright_dark_mode_button(); ?>
 				</div>
 				<?php get_template_part( 'menu', 'primary' ); ?>
 			</div>

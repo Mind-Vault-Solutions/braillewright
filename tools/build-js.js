@@ -48,6 +48,7 @@ const TARGETS = [
   { out: 'js/build/production.min.js', plain: 'js/build/production.js', sources: ['js/fitvids.js', 'js/functions.js'] },
   { out: 'js/build/customizer.min.js', sources: ['js/customizer.js'] },
   { out: 'js/build/postMessage.min.js', sources: ['js/postMessage.js'] },
+  { out: 'js/build/dark-mode.min.js', sources: ['js/dark-mode.js'] },
   // functions.js ALONE: the committed functions.min.js calls .fitVids() but does not contain the plugin
   // (the theme's production.min.js already loads it), measured 2026-09-27 by diffing the two.
   { out: 'features/js/build/functions.min.js', sources: ['features/js/functions.js'] },
