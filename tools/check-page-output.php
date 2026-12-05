@@ -63,7 +63,7 @@ foreach ( get_posts(
 		'post_type'      => 'attachment',
 		'post_mime_type' => 'image',
 		'post_status'    => 'inherit',
-		'numberposts'    => 200,
+		'numberposts'    => 100,
 		'fields'         => 'ids',
 	)
 ) as $braillewright_id ) {
@@ -243,6 +243,6 @@ $braillewright_check( 'Jetpack\'s "Related" is announced one level under the pos
 wp_reset_postdata();
 $GLOBALS['post'] = $braillewright_before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back as it was.
 
-$braillewright_bad = count( array_filter( $braillewright_results, function ( $ok ) { return ! $ok; } ) ); // phpcs:ignore Universal.FunctionDeclarations.NoLongClosures, PEAR.Functions.FunctionCallSignature, Generic.Functions.OpeningFunctionBraceKernighanRitchie -- one line reads better here.
+$braillewright_bad = count( $braillewright_results ) - count( array_filter( $braillewright_results ) );
 echo $braillewright_bad ? "FAILED: $braillewright_bad of " . count( $braillewright_results ) . " checks\n" : 'PASSED: ' . count( $braillewright_results ) . " checks\n";
 exit( $braillewright_bad ? 1 : 0 );

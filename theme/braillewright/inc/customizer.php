@@ -488,9 +488,9 @@ function braillewright_add_customizer_content( $wp_customize ) {
 	$wp_customize->add_section(
 		'braillewright_layout',
 		array(
-			'title'       => __( 'Posts', 'braillewright' ),
-			'priority'    => 1,
-			'panel'       => 'braillewright_layout_panel',
+			'title'    => __( 'Posts', 'braillewright' ),
+			'priority' => 1,
+			'panel'    => 'braillewright_layout_panel',
 		)
 	);
 	// setting
@@ -520,9 +520,9 @@ function braillewright_add_customizer_content( $wp_customize ) {
 	$wp_customize->add_section(
 		'braillewright_layout_pages',
 		array(
-			'title'       => __( 'Pages', 'braillewright' ),
-			'priority'    => 2,
-			'panel'       => 'braillewright_layout_panel',
+			'title'    => __( 'Pages', 'braillewright' ),
+			'priority' => 2,
+			'panel'    => 'braillewright_layout_panel',
 		)
 	);
 	// setting
@@ -552,9 +552,9 @@ function braillewright_add_customizer_content( $wp_customize ) {
 	$wp_customize->add_section(
 		'braillewright_layout_blog',
 		array(
-			'title'       => __( 'Blog', 'braillewright' ),
-			'priority'    => 3,
-			'panel'       => 'braillewright_layout_panel',
+			'title'    => __( 'Blog', 'braillewright' ),
+			'priority' => 3,
+			'panel'    => 'braillewright_layout_panel',
 		)
 	);
 	// setting
@@ -584,9 +584,9 @@ function braillewright_add_customizer_content( $wp_customize ) {
 	$wp_customize->add_section(
 		'braillewright_layout_archives',
 		array(
-			'title'       => __( 'Archives', 'braillewright' ),
-			'priority'    => 4,
-			'panel'       => 'braillewright_layout_panel',
+			'title'    => __( 'Archives', 'braillewright' ),
+			'priority' => 4,
+			'panel'    => 'braillewright_layout_panel',
 		)
 	);
 	// setting
@@ -688,8 +688,8 @@ function braillewright_add_customizer_content( $wp_customize ) {
 	$wp_customize->add_section(
 		'braillewright_display',
 		array(
-			'title'       => __( 'Show/Hide Elements', 'braillewright' ),
-			'priority'    => 55,
+			'title'    => __( 'Show/Hide Elements', 'braillewright' ),
+			'priority' => 55,
 		)
 	);
 	// setting - post author
