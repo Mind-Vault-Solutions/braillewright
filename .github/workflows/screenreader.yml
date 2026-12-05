@@ -114,14 +114,23 @@ jobs:
       - name: Run ${{ matrix.screenreader }} smoke tests
         run: npx playwright test --project=${{ matrix.screenreader }}
 
-      - name: Upload report + spoken logs
+      # Anyone signed in to GitHub can download the report files of a public repository, and GitHub masks a
+      # secret in the LOG only. Playwright's HTML report holds the address of every page it opened, so for
+      # staging only the notes of a failed test are kept, with the address taken out. The spoken logs are in
+      # the log of the step above.
+      - name: Take staging's address out of the report files
+        id: keep_address_out
         if: always()
+        run: |
+          node keep-address-out.mjs --self-test
+          node keep-address-out.mjs
+
+      - name: Upload the notes of failed tests
+        if: always() && steps.keep_address_out.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: screenreader-${{ matrix.screenreader }}-staging
-          path: |
-            tests/screenreader/playwright-report/
-            tests/screenreader/test-results/
+          path: tests/screenreader/test-results/
           if-no-files-found: ignore
 
   # ── Production: toptechtidbits.com ───────────────────────────────────────────

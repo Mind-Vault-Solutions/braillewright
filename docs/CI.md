@@ -48,7 +48,7 @@ upload their full findings as artifacts to triage.
 
 ## Running it locally
 
-Requires PHP 8.3 + Composer, and Node 20+ with Docker (for wp-env). Aaron's
+Requires PHP 8.3 + Composer, and Node 22.19+ with Docker (for wp-env). CI uses Node 24. Aaron's
 workstation currently has neither PHP nor Composer, so in practice these run in
 CI; the commands below are for any machine that does have them.
 
@@ -138,7 +138,16 @@ editorially; an ordinary blog post carries zero. It is not the theme's floating
 ⚠️ **`SR_BASE_URL` is a repository SECRET, not a repository variable.** GitHub
 masks secrets in logs and does **not** mask variables, and this repo is public —
 while it was a variable the staging hostname appeared in plaintext 16 times in a
-single nightly run's log. Changed 2026-08-14; do not move it back.
+single nightly run's log. Changed 2026-08-14; do not move it back. A secret is masked
+in the LOG only: Playwright's HTML report held the address until 2026-12-04, so the
+staging job now runs `tests/screenreader/keep-address-out.mjs` before it uploads
+anything.
+
+⚠️ **A walk must prove which page it read.** `expectOwnPage()` fails a spec unless the
+browser is still on the page under test and the page's own `h1` was announced. Without
+it the issue spec passed for months on words NVDA had read on the front page: Guidepup
+clicks the middle of the page, and a link there gets opened. `reachPage()` in
+`tests/screenreader/lib/checks.ts` holds that click off.
 
 ⛔ **`concurrency` is keyed to the ref with `cancel-in-progress: true`**, so two
 dispatches against the same ref cancel each other. Run them sequentially.

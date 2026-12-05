@@ -33,6 +33,7 @@ touch the root a11y toolchain or the PR-gating pipeline.
 | Issue | `h1.post-title` + `h2` section headings present |
 | Issue | "Back to top" section-jumper links carry accessible names (editorial-pass fix) — **only when `SR_EXPECT_BACKTOTOP` is not `0`; see below** |
 | Issue | `navigation` "Post" landmark announces |
+| Both | The walk by heading really read **this** page: the browser is still on it, and its own `h1` was announced |
 
 ⚠️ **The "Back to top" row is the one check here that is NOT about the theme.** It tests TTT
 newsletter **content**: a TTT issue carries 12 `<a aria-label="Back to top">` section jumpers that
@@ -40,8 +41,18 @@ are added editorially, while an ordinary blog post carries **zero**, because it 
 jump between. Do not confuse it with the theme's floating arrow — every site renders
 `<button id="scroll-to-top">`, and that is not what this locator matches.
 
-Each test prints the full spoken log so the CI artifact shows exactly what NVDA /
-VoiceOver said — use that to tighten assertions over time.
+Each test prints the full spoken log, so the run's log shows exactly what NVDA /
+VoiceOver said, on which page, and whether the page's own `h1` was among it.
+
+⚠️ **Why the last row exists.** From June to December 2026 the issue check passed every night on
+words NVDA had read on the **front page**. Guidepup's `navigateToWebContent()` clicks the middle of
+the visible page, and when a link is there the browser opens it; the site's name is in a heading on
+nearly every page, so nothing noticed. VoiceOver had its own version: it entered the page at a
+sentence that contains the words "web content". `reachPage()` in `lib/checks.ts` holds both off.
+
+🔒 **Staging's address stays out of everything public.** GitHub masks it in the log, not in report
+files, so `keep-address-out.mjs` removes Playwright's HTML report for the staging job and takes the
+address out of the notes it keeps.
 
 ## Running it
 
@@ -51,7 +62,7 @@ optional inputs, all documented below) and nightly (`schedule`).
 ⚠️ **It has no `pull_request` trigger, so it is NOT a merge gate.** Code reaches `main` and
 auto-deploys to staging without NVDA or VoiceOver having run. To exercise it against a
 change first, dispatch at the branch:
-`gh workflow run screenreader.yml -R MVSLTD/braillewright --ref <branch>`.
+`gh workflow run screenreader.yml -R Mind-Vault-Solutions/braillewright --ref <branch>`.
 
 ⛔ **`concurrency` is keyed to the ref with `cancel-in-progress: true`, so two dispatches on
 the same ref cancel each other.** Run them one at a time.
@@ -61,7 +72,7 @@ Locally (needs a real Mac or Windows machine; screen readers can't run on Linux)
 ```bash
 cd tests/screenreader
 npm ci
-npx @guidepup/setup        # one-time: installs portable NVDA / enables VoiceOver
+npx @guidepup/setup setup && npx @guidepup/setup install   # one-time: allows automation, installs portable NVDA
 npx playwright install chromium
 npm run test:nvda          # on Windows
 npm run test:voiceover     # on macOS
@@ -111,6 +122,5 @@ SR_EXPECT_BACKTOTOP=0 \
 npx playwright test
 ```
 
-📌 A fuller operational guide — how to pull the spoken log out of a run artifact, how to tell
-a cold-buffer flake from a real regression, and the still-open stale-buffer bug — lives
-outside this repo at `C:\Main Docs\Braillewright\docs\BRAILLEWRIGHT-SCREENREADER-CI-PLAYBOOK.md`.
+📌 A fuller operational guide — how to read the spoken log of a run, and how to tell a
+cold-buffer flake from a real regression — lives outside this repo at `C:\Main Docs\Braillewright\docs\BRAILLEWRIGHT-SCREENREADER-CI-PLAYBOOK.md`.

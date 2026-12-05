@@ -18,16 +18,17 @@ export default defineConfig({
     testDir: ".",
     timeout: 5 * 60 * 1000,
     expect: { timeout: 30 * 1000 },
-    // Retries are set per-project below: NVDA is reliable, VoiceOver on the macOS runner is not.
-    // This top-level value is the NVDA default.
+    // Retries are set per-project below: NVDA starts every time, VoiceOver on the macOS runner does
+    // not. This top-level value is the NVDA default.
     retries: 2,
     reporter: [["list"], ["html", { open: "never" }]],
     projects: [
         // NVDA passes on the first attempt; the top-level 2 retries applies here.
         { name: "nvda", testMatch: /.*\.nvda\.spec\.ts/ },
-        // VoiceOver: about half of its *start* attempts on GitHub's Macs used to hit "Timed out
-        // waiting for VoiceOver to be running" and succeed on a later try. A failed start ends in
-        // about 12 seconds, so retry generously. Which Mac it runs on, and why: the workflow matrix.
-        { name: "voiceover", testMatch: /.*\.voiceover\.spec\.ts/, retries: 10 },
+        // VoiceOver: a start can fail ("VoiceOver cannot be started") and succeed on the next try; 1 of 9
+        // did on macos-26 in the first run there (2026-12-04), about half on macos-14 before. Four retries
+        // cover that. It was ten, and then a check that really fails takes the job to its time limit.
+        // Which Mac it runs on, and why: the workflow matrix.
+        { name: "voiceover", testMatch: /.*\.voiceover\.spec\.ts/, retries: 4 },
     ],
 });
