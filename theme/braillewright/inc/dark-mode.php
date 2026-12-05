@@ -73,7 +73,6 @@ if ( ! function_exists( 'braillewright_dark_mode_customize_register' ) ) {
 				'label'       => __( 'Show a Dark Mode Switch for Readers?', 'braillewright' ),
 				'description' => __( 'Adds a Dark Mode button beside the icons in the header. A reader who presses it reads every page of this site on a dark background until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep their own colors.', 'braillewright' ),
 				'section'     => 'braillewright_dark_mode',
-				'settings'    => 'dark_mode_switch',
 				'type'        => 'radio',
 				'choices'     => array(
 					'no'  => __( 'No', 'braillewright' ),
@@ -117,16 +116,16 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 	 * @return string
 	 */
 	function braillewright_dark_mode_css() {
-		$icon  = sanitize_hex_color( (string) get_theme_mod( 'colors_header_social_icons' ) );
-		$hover = sanitize_hex_color( (string) get_theme_mod( 'colors_header_social_icons_hover' ) );
-		$icon  = $icon ? $icon : '#ffffff';
-		$hover = $hover ? $hover : '#d4d4d4';
-		$d     = 'html.braillewright-dark ';
-		$text  = '#e6e6e6';
-		$link  = '#8ab4f8';
-		$boxes = array( '.entry > article', '.comments-number', 'li.comment > article', 'li.pingback > article', '.comment-respond', '.comments-closed', '.comment-pagination', '.pagination', '.search-bottom', '.sidebar-primary .widget', '.main .sidebar-before-main-content', '.bw-search-empty', '#breadcrumbs' );
-		$areas = array( '.main', '.sidebar-primary' );
-		$every = function ( $parts, $suffix = '' ) use ( $d ) {
+		$icon   = sanitize_hex_color( (string) get_theme_mod( 'colors_header_social_icons' ) );
+		$hover  = sanitize_hex_color( (string) get_theme_mod( 'colors_header_social_icons_hover' ) );
+		$icon   = $icon ? $icon : '#ffffff';
+		$hover  = $hover ? $hover : '#d4d4d4';
+		$d      = 'html.braillewright-dark ';
+		$text   = '#e6e6e6';
+		$link   = '#8ab4f8';
+		$boxes  = array( '.entry > article', '.comments-number', 'li.comment > article', 'li.pingback > article', '.comment-respond', '.comments-closed', '.comment-pagination', '.pagination', '.search-bottom', '.sidebar-primary .widget', '.main .sidebar-before-main-content', '.bw-search-empty', '#breadcrumbs' );
+		$areas  = array( '.main', '.sidebar-primary' );
+		$every  = function ( $parts, $suffix = '' ) use ( $d ) {
 			return implode(
 				', ',
 				array_map(
@@ -146,8 +145,8 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 			}
 			return $every( $out );
 		};
-		$field = 'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="image"])';
-		$plain = 'a:not(.wp-block-button__link):not(.wp-element-button):not(.more-link)';
+		$field  = 'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="image"])';
+		$plain  = 'a:not(.wp-block-button__link):not(.wp-element-button):not(.more-link)';
 
 		$css  = '.dark-mode-toggle { display: inline-flex; align-items: center; gap: 0.4em; min-height: 24px; margin: 0; margin-inline-start: 0.75em; padding: 0.2em 0.6em; font: inherit; font-size: 0.8125em; line-height: 1.2; color: ' . $icon . '; background: transparent; border: 1px solid currentColor; border-radius: 3px; cursor: pointer; vertical-align: middle; }';
 		$css .= '.dark-mode-toggle:hover, .dark-mode-toggle:focus { color: ' . $hover . '; }';
