@@ -246,13 +246,24 @@ $braillewright_check( 'and so are its "Share this" and "Like this"', '<h3 aria-l
 
 // 7. Dark mode (2.0.26): nothing at all while it is off, the default; when a site switches it on, the button, the script that
 // applies a reader's choice before the page is drawn, and dark colors that touch nothing outside html.braillewright-dark.
+// Since 2.0.29 also the device's own setting when no choice is made, and the phone copy beside the menu button.
 $braillewright_out = $braillewright_print( 'braillewright_dark_mode_button' ) . $braillewright_print( 'braillewright_dark_mode_early' );
 $braillewright_check( 'dark mode off: no button and no script', '' === trim( $braillewright_out ), $braillewright_out );
 $braillewright_mod( 'dark_mode_switch', 'yes' );
 $braillewright_out = $braillewright_print( 'braillewright_dark_mode_button' );
 $braillewright_check( 'dark mode on: a Dark Mode button that says whether it is pressed', false !== strpos( $braillewright_out, '<button type="button" id="dark-mode-toggle" class="dark-mode-toggle" aria-pressed="false">' ) && false !== strpos( $braillewright_out, 'Dark Mode</button>' ), $braillewright_out );
 $braillewright_out = $braillewright_print( 'braillewright_dark_mode_early' );
-$braillewright_check( 'and the script that applies a reader\'s choice before the page is drawn', false !== strpos( $braillewright_out, "localStorage.getItem('braillewright-dark')==='on'" ), $braillewright_out );
+$braillewright_check( 'and the script that applies a reader\'s choice before the page is drawn', false !== strpos( $braillewright_out, "s=localStorage.getItem('braillewright-dark')" ) && false !== strpos( $braillewright_out, "s==='on'" ), $braillewright_out );
+// 2.0.29: with no choice made the device's dark setting decides; a stored "off" wins over it, and storage refused still follows the device.
+$braillewright_check( 'and, with no choice made, the device\'s own dark setting', false !== strpos( $braillewright_out, "(s!=='off'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)" ) && false !== strpos( $braillewright_out, 'try{s=localStorage' ), $braillewright_out );
+$braillewright_out = $braillewright_print(
+	function () {
+		braillewright_dark_mode_button( 'phone' );
+	}
+);
+$braillewright_check( 'and a copy for phones, beside the menu button, with an id of its own', false !== strpos( $braillewright_out, '<button type="button" id="dark-mode-toggle-phone" class="dark-mode-toggle dark-mode-toggle-phone" aria-pressed="false">' ), $braillewright_out );
+$braillewright_out = braillewright_dark_mode_css();
+$braillewright_check( 'and only one of the two is shown at any width: the menu button\'s breakpoint and its exact complement', false !== strpos( $braillewright_out, '@media not all and (min-width: 56.25em) { .dark-mode-toggle:not(.dark-mode-toggle-phone) { display: none; } }' ) && false !== strpos( $braillewright_out, '@media all and (min-width: 56.25em) { .dark-mode-toggle-phone { display: none; } }' ), $braillewright_out );
 $braillewright_out   = braillewright_dark_mode_css();
 $braillewright_leaks = array();
 preg_match_all( '/([^{}]+)\{[^{}]*\}/', $braillewright_out, $braillewright_rules );

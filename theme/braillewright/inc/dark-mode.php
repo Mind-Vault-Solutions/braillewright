@@ -17,6 +17,11 @@
  *   post keep an underline, since a dark label around a link no longer stands out on a dark page. All of it goes back as it was
  *   when the reader switches dark mode off (js/dark-mode.js).
  * - ?braillewright_dark=1 shows one page dark without remembering it, for previews and tests. It does nothing while the switch is off.
+ * - Since 2.0.29 (Aaron, round 2026-12-05-websites-health-B q3: "Follow Each Reader's Device Setting" and "Put the Button Beside the
+ *   Menu Button on Phones"): a reader whose phone or computer is set to dark gets dark pages without pressing anything, and pages
+ *   follow the device when it changes, until the reader presses the switch; from then on their own choice wins. On a phone (below
+ *   900 pixels, where the menu is folded away) a copy of the button stands beside the menu button, in view at the top, and the one
+ *   inside the menu is hidden; on a computer it is the other way round. Only one of the two is ever shown, and both say the same.
  *
  * @package Braillewright
  */
@@ -73,7 +78,7 @@ if ( ! function_exists( 'braillewright_dark_mode_customize_register' ) ) {
 			'dark_mode_switch',
 			array(
 				'label'       => __( 'Show a Dark Mode Switch for Readers?', 'braillewright' ),
-				'description' => __( 'Adds a Dark Mode button beside the icons in the header. A reader who presses it reads every page of this site on a dark background until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep their own colors.', 'braillewright' ),
+				'description' => __( 'Adds a Dark Mode button beside the icons in the header; on a phone it stands beside the menu button. A reader whose phone or computer is set to dark gets dark pages without pressing anything. A reader who presses the button reads every page of this site the way they chose until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep their own colors.', 'braillewright' ),
 				'section'     => 'braillewright_dark_mode',
 				'type'        => 'radio',
 				'choices'     => array(
@@ -88,13 +93,14 @@ add_action( 'customize_register', 'braillewright_dark_mode_customize_register' )
 
 if ( ! function_exists( 'braillewright_dark_mode_early' ) ) {
 	/**
-	 * Before anything is drawn: the reader's own choice, or one page shown dark by ?braillewright_dark=1.
+	 * Before anything is drawn: the reader's own choice ("on" or "off"); with no choice made, their device's setting (2.0.29); or one
+	 * page shown dark by ?braillewright_dark=1. A browser that refuses storage (a private window in some) still follows the device.
 	 */
 	function braillewright_dark_mode_early() {
 		if ( ! braillewright_dark_mode_enabled() ) {
 			return;
 		}
-		echo "<script id=\"braillewright-dark-mode-early\">(function(){try{if(/[?&]braillewright_dark=1(&|$)/.test(location.search)||localStorage.getItem('braillewright-dark')==='on'){document.documentElement.classList.add('braillewright-dark');}}catch(e){}}());</script>\n";
+		echo "<script id=\"braillewright-dark-mode-early\">(function(){var s=null;try{s=localStorage.getItem('braillewright-dark');}catch(e){}if(/[?&]braillewright_dark=1(&|$)/.test(location.search)||s==='on'||(s!=='off'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('braillewright-dark');}}());</script>\n";
 	}
 }
 add_action( 'wp_head', 'braillewright_dark_mode_early', 1 );
@@ -102,12 +108,17 @@ add_action( 'wp_head', 'braillewright_dark_mode_early', 1 );
 if ( ! function_exists( 'braillewright_dark_mode_button' ) ) {
 	/**
 	 * The switch, beside the header's icons (header.php). Its words stay "Dark Mode"; aria-pressed says whether it is on.
+	 * With 'phone' (2.0.29): the copy header.php prints beside the menu button, shown only where the menu is folded away.
+	 *
+	 * @param string $where '' for the header's icons, 'phone' for the copy beside the menu button.
 	 */
-	function braillewright_dark_mode_button() {
+	function braillewright_dark_mode_button( $where = '' ) {
 		if ( ! braillewright_dark_mode_enabled() ) {
 			return;
 		}
-		echo '<button type="button" id="dark-mode-toggle" class="dark-mode-toggle" aria-pressed="false"><span class="dark-mode-icon" aria-hidden="true"></span>' . esc_html__( 'Dark Mode', 'braillewright' ) . '</button>';
+		$id    = 'phone' === $where ? 'dark-mode-toggle-phone' : 'dark-mode-toggle';
+		$class = 'phone' === $where ? 'dark-mode-toggle dark-mode-toggle-phone' : 'dark-mode-toggle';
+		echo '<button type="button" id="' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" aria-pressed="false"><span class="dark-mode-icon" aria-hidden="true"></span>' . esc_html__( 'Dark Mode', 'braillewright' ) . '</button>';
 	}
 }
 
@@ -156,6 +167,12 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= '.dark-mode-toggle[aria-pressed="true"] { border-width: 2px; font-weight: 700; }';
 		$css .= '.dark-mode-icon { display: inline-block; width: 0.85em; height: 0.85em; border-radius: 50%; box-shadow: inset -0.28em -0.12em 0 0 currentColor; }';
 		$css .= '.dark-mode-toggle[aria-pressed="true"] .dark-mode-icon { box-shadow: inset 0 0 0 0.5em currentColor; }';
+		// 2.0.29: on a phone the copy beside the menu button shows and the one in the folded menu does not; on a computer the reverse.
+		// The menu button's own breakpoint (style.css: min-width 56.25em), and its complement, so no width shows both or neither.
+		// Its top lines up with the menu button's: that button's 1.5em top margin, at this button's own text size (0.8125em).
+		$css .= '.dark-mode-toggle-phone { vertical-align: top; margin-top: 1.846em; }';
+		$css .= '@media not all and (min-width: 56.25em) { .dark-mode-toggle:not(.dark-mode-toggle-phone) { display: none; } }';
+		$css .= '@media all and (min-width: 56.25em) { .dark-mode-toggle-phone { display: none; } }';
 
 		$css .= $d . '{ color-scheme: dark; }';
 		$css .= $every( array( 'body', '#overflow-container' ) ) . ' { background: #121212; color: ' . $text . '; }';
