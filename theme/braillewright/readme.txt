@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.29
+Stable tag: 2.0.30
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,9 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.30 =
+* Pictures for Dark Mode, in Customizer > Dark Mode: for a picture made for a light page, such as a logo with dark lettering, give a version made for a dark page, one picture per line. On a dark page the picture shows that version and keeps its size, link and description; light pages are not changed, and nothing changes on a site that leaves the box empty.
 
 = 2.0.29 =
 * Dark Mode follows each reader's own device: a reader whose phone or computer is set to dark gets dark pages without pressing anything, and the page changes with the device, until the reader presses the button; from then on their own choice wins.

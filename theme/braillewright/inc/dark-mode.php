@@ -22,6 +22,11 @@
  *   follow the device when it changes, until the reader presses the switch; from then on their own choice wins. On a phone (below
  *   900 pixels, where the menu is folded away) a copy of the button stands beside the menu button, in view at the top, and the one
  *   inside the menu is hidden; on a computer it is the other way round. Only one of the two is ever shown, and both say the same.
+ * - Since 2.0.30 (Aaron, round 2026-12-05-dka-dark-signature-B q2: "Move Them Into Braillewright, Template-First"): Pictures for
+ *   Dark Mode (theme mod dark_mode_pictures), one picture per line, its address and then the address of a version made for a dark
+ *   page. On a dark page each such picture shows that version in its own box, so its size, link and description stay the same;
+ *   light pages are not touched, and nothing is printed while the box is empty, the default. Made for drkirkadams.com's signature
+ *   (a photo ring, logos with dark lettering, a book on a white box), whose rules had lived in that site's Additional CSS.
  *
  * @package Braillewright
  */
@@ -50,6 +55,76 @@ if ( ! function_exists( 'braillewright_dark_mode_sanitize' ) ) {
 	 */
 	function braillewright_dark_mode_sanitize( $value ) {
 		return 'yes' === $value ? 'yes' : 'no';
+	}
+}
+
+if ( ! function_exists( 'braillewright_dark_mode_picture_pair' ) ) {
+	/**
+	 * One line of Pictures for Dark Mode, read: a picture's address and its dark version's, separated by spaces (a "|", "=>" or
+	 * "→" between them is allowed too). Both must be http or https addresses; the first one's path is what a picture on the page
+	 * is matched by, so it may hold only the characters a file path needs, and the second may hold nothing that could end a CSS
+	 * url() or a style element. Anything else is not a pair.
+	 *
+	 * @param string $line One line.
+	 * @return array|null array( picture address, dark version's address, picture's path ), or null.
+	 */
+	function braillewright_dark_mode_picture_pair( $line ) {
+		$parts = preg_split( '/(?:\s|\||=>|\x{2192})+/u', trim( (string) $line ), -1, PREG_SPLIT_NO_EMPTY );
+		if ( ! is_array( $parts ) || 2 !== count( $parts ) ) {
+			return null;
+		}
+		foreach ( $parts as $part ) {
+			if ( ! preg_match( '#^https?://[^\s"\'()\\\\<>{};]+$#i', $part ) || esc_url_raw( $part, array( 'http', 'https' ) ) !== $part ) {
+				return null;
+			}
+		}
+		$path = wp_parse_url( $parts[0], PHP_URL_PATH );
+		if ( ! is_string( $path ) || ! preg_match( '#^/[A-Za-z0-9._~%/-]*[A-Za-z0-9_~%-]\.[A-Za-z0-9]+$#', $path ) ) {
+			return null;
+		}
+		return array( $parts[0], $parts[1], $path );
+	}
+}
+
+if ( ! function_exists( 'braillewright_dark_mode_pictures_sanitize' ) ) {
+	/**
+	 * Keeps the lines that are pairs, one per line, each once; everything else is left out on save.
+	 *
+	 * @param string $value What was typed.
+	 * @return string
+	 */
+	function braillewright_dark_mode_pictures_sanitize( $value ) {
+		$out = array();
+		foreach ( (array) preg_split( '/\r\n|\r|\n/', (string) $value ) as $line ) {
+			$pair = braillewright_dark_mode_picture_pair( $line );
+			if ( $pair ) {
+				$out[ $pair[2] ] = $pair[0] . ' ' . $pair[1];
+			}
+		}
+		return implode( "\n", $out );
+	}
+}
+
+if ( ! function_exists( 'braillewright_dark_mode_pictures_css' ) ) {
+	/**
+	 * For each pair, a rule under html.braillewright-dark: the picture's own drawing is moved out of its box and the dark version
+	 * is drawn in its place, the size of the box, so the picture keeps its size, link and alt text. Empty when there are none.
+	 *
+	 * @param string|null $value The pairs; null reads Pictures for Dark Mode.
+	 * @return string
+	 */
+	function braillewright_dark_mode_pictures_css( $value = null ) {
+		if ( null === $value ) {
+			$value = (string) get_theme_mod( 'dark_mode_pictures', '' );
+		}
+		$css = '';
+		foreach ( (array) preg_split( '/\r\n|\r|\n/', (string) $value ) as $line ) {
+			$pair = braillewright_dark_mode_picture_pair( $line );
+			if ( $pair ) {
+				$css .= 'html.braillewright-dark img[src*="' . $pair[2] . '"] { object-position: -10000px 0; background: url("' . $pair[1] . '") center / contain no-repeat; }';
+			}
+		}
+		return $css;
 	}
 }
 
@@ -85,6 +160,22 @@ if ( ! function_exists( 'braillewright_dark_mode_customize_register' ) ) {
 					'no'  => __( 'No', 'braillewright' ),
 					'yes' => __( 'Yes', 'braillewright' ),
 				),
+			)
+		);
+		$wp_customize->add_setting(
+			'dark_mode_pictures',
+			array(
+				'default'           => '',
+				'sanitize_callback' => 'braillewright_dark_mode_pictures_sanitize',
+			)
+		);
+		$wp_customize->add_control(
+			'dark_mode_pictures',
+			array(
+				'label'       => __( 'Pictures for Dark Mode', 'braillewright' ),
+				'description' => __( 'For a picture made for a light page, such as a logo with dark lettering or a photo on a white box, give a version made for a dark page. One picture per line: its address as it appears on your pages, a space, then the address of its dark version. On a dark page the picture shows that version and keeps its size, link and description; light pages are not changed. Lines that are not two picture addresses are left out when you save.', 'braillewright' ),
+				'section'     => 'braillewright_dark_mode',
+				'type'        => 'textarea',
 			)
 		);
 	}
@@ -195,6 +286,7 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $within( array( '.pagination a.current', '.pagination span.current', '.sticky-status' ) ) . ' { background: #3a3a3a; color: #ffffff; }';
 		$css .= $within( array( '.widget_calendar #today' ) ) . ' { background: ' . $text . '; color: #121212; }';
 		$css .= $within( array( '#jp-relatedposts .jp-relatedposts-items .jp-relatedposts-post .jp-relatedposts-post-date', '#jp-relatedposts .jp-relatedposts-items .jp-relatedposts-post .jp-relatedposts-post-context', '.wp-caption-text', 'figcaption' ) ) . ' { color: #c8c8c8; opacity: 1; }';
+		$css .= braillewright_dark_mode_pictures_css(); // 2.0.30: empty unless the site lists Pictures for Dark Mode.
 		return $css;
 	}
 }
