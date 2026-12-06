@@ -19,7 +19,8 @@
  *   6. A footer year had to be changed by hand every January, and Roboto was loaded twice when it was chosen
  *      by name.
  *   Also what came with GitHub issue 83: two search forms on one page shared one field id.
- *   And since 2.0.26, the dark mode switch: nothing while it is off, its parts when it is on (7).
+ *   And since 2.0.26, the dark mode switch: nothing while it is off, its parts when it is on (7); since 2.0.30 its
+ *   Pictures for Dark Mode: nothing while empty, one rule per real pair, and only real pairs kept on save.
  *   And since 2.0.27, a post's own outline: headings that jump a level, and wordless picture links (8).
  *
  * Read-only on a real site: it uses a picture and a post that are there, and every setting is set in memory.
@@ -264,6 +265,17 @@ $braillewright_out = $braillewright_print(
 $braillewright_check( 'and a copy for phones, beside the menu button, with an id of its own', false !== strpos( $braillewright_out, '<button type="button" id="dark-mode-toggle-phone" class="dark-mode-toggle dark-mode-toggle-phone" aria-pressed="false">' ), $braillewright_out );
 $braillewright_out = braillewright_dark_mode_css();
 $braillewright_check( 'and only one of the two is shown at any width: the menu button\'s breakpoint and its exact complement', false !== strpos( $braillewright_out, '@media not all and (min-width: 56.25em) { .dark-mode-toggle:not(.dark-mode-toggle-phone) { display: none; } }' ) && false !== strpos( $braillewright_out, '@media all and (min-width: 56.25em) { .dark-mode-toggle-phone { display: none; } }' ), $braillewright_out );
+// 2.0.30: Pictures for Dark Mode. Nothing while the box is empty; a pair becomes one rule under html.braillewright-dark that
+// draws the dark version in the picture's own box; and the box keeps only real pairs (round 2026-12-05-dka-dark-signature-B q2).
+$braillewright_check( 'no Pictures for Dark Mode, the default: no picture rule at all', false === strpos( braillewright_dark_mode_css(), 'img[src*=' ) && '' === braillewright_dark_mode_pictures_css( '' ), braillewright_dark_mode_pictures_css( '' ) );
+$braillewright_pairs = "https://example.org/images/logo-300x169.png https://example.org/images/logo-dark-600x338.png\r\nhttps://example.org/images/book.jpg | https://example.org/images/book-dark.png";
+$braillewright_out   = braillewright_dark_mode_pictures_css( $braillewright_pairs );
+$braillewright_check( 'a pair becomes a rule that draws the dark version in the picture\'s own box, matched by its path', 'html.braillewright-dark img[src*="/images/logo-300x169.png"] { object-position: -10000px 0; background: url("https://example.org/images/logo-dark-600x338.png") center / contain no-repeat; }html.braillewright-dark img[src*="/images/book.jpg"] { object-position: -10000px 0; background: url("https://example.org/images/book-dark.png") center / contain no-repeat; }' === $braillewright_out, $braillewright_out );
+$braillewright_junk = "just words\nhttps://example.org/a.png\njavascript:alert(1) https://example.org/b.png\nhttps://example.org/x\".png https://example.org/y.png\nhttps://example.org/c.png https://example.org/d.png\");}body{color:red\nhttps://example.org/no-extension https://example.org/e.png\nhttps://example.org/images/logo-300x169.png https://example.org/images/logo-dark-600x338.png";
+$braillewright_out  = braillewright_dark_mode_pictures_sanitize( $braillewright_junk );
+$braillewright_check( 'on save only real pairs are kept: one address, a script, quotes, a break-out and a path with no file are left out', 'https://example.org/images/logo-300x169.png https://example.org/images/logo-dark-600x338.png' === $braillewright_out, $braillewright_out );
+$braillewright_mod( 'dark_mode_pictures', $braillewright_pairs );
+$braillewright_check( 'and a site\'s pairs reach the dark colors', false !== strpos( braillewright_dark_mode_css(), 'html.braillewright-dark img[src*="/images/book.jpg"]' ), braillewright_dark_mode_css() );
 $braillewright_out   = braillewright_dark_mode_css();
 $braillewright_leaks = array();
 preg_match_all( '/([^{}]+)\{[^{}]*\}/', $braillewright_out, $braillewright_rules );
