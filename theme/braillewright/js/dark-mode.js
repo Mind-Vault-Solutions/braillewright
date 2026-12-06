@@ -16,6 +16,18 @@
  *    18.66 bold), get the dark page's own color (light blue for a link, white for a heading, light gray for the rest)
  *    where that reads well there, and otherwise white or near-black, whichever reads better. Words over a picture are left
  *    alone, since a picture's colors cannot be read.
+ * 3. Links inside a sentence get an underline (class bw-dark-in-text), since on a dark page the colors that set a link apart
+ *    from the words around it are gone. A link that stands alone keeps the look it has on a light page: one drawn as a
+ *    button or a bar (its own background, edge or block shape) or one with nothing else written beside it (a title, a list
+ *    of links, a numbered line). Until 2.0.31 every link in a post was underlined, buttons and bars included (Aaron,
+ *    December 6, 2026, on toptechtidbits.com/directories/: "the numbers are underlined, and they shouldn't be").
+ * 4. A focus ring a page draws for its own buttons in a dark color (made for a white page) all but vanishes on a dark one: when
+ *    a control in the content gets keyboard focus and its ring measures under 3 to 1 against what is behind it, the ring is
+ *    drawn white (or near-black on a light box) until focus moves on (2.0.31; toptechtidbits.com's Audience page, rings
+ *    of 1.3 to 2 to 1).
+ * While the theme measures, page fades are switched off (class braillewright-dark-busy): a box a page gives a color fade
+ * still reads as its old color for the length of the fade, so words were once judged against white and painted near-black
+ * on what became a dark box (2.0.31; the Audience page's chips and the Braillewright page's cards on toptechtidbits.com).
  * Everything changed goes back as it was when the reader switches dark mode off.
  */
 ( function () {
@@ -32,6 +44,11 @@
 	var area = document.getElementById( 'primary-container' ) || document.body;
 	var device = window.matchMedia ? window.matchMedia( '(prefers-color-scheme: dark)' ) : null;
 	var changed = [];
+	var IN_TEXT = 'bw-dark-in-text';
+	var BUSY = 'braillewright-dark-busy';
+	var marked = [];
+	// A letter in any of the scripts a post is likely to be written in: words beside a link make it a link inside a sentence.
+	var LETTER = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ֐-ۿऀ-ॿ぀-ヿ一-鿿가-힯]/;
 
 	function remember( on ) {
 		try {
@@ -184,6 +201,68 @@
 		apply( todo );
 	}
 
+	// The block a link's words sit in: its nearest ancestor that is not drawn inline.
+	function blockOf( el ) {
+		for ( var n = el.parentElement; n && n !== area; n = n.parentElement ) {
+			var d = window.getComputedStyle( n ).display;
+			if ( 0 !== d.indexOf( 'inline' ) || 'inline-block' === d || 'inline-flex' === d ) {
+				return n;
+			}
+		}
+		return area;
+	}
+
+	// Whether a block has words of its own, outside every link in it. Worked out once per block.
+	function wordsBeside( block, seen ) {
+		for ( var k = 0; k < seen.length; k++ ) {
+			if ( seen[ k ][ 0 ] === block ) {
+				return seen[ k ][ 1 ];
+			}
+		}
+		var found = false;
+		var walk = document.createTreeWalker( block, NodeFilter.SHOW_TEXT, null );
+		for ( var t = walk.nextNode(); t && ! found; t = walk.nextNode() ) {
+			var p = t.parentElement;
+			if ( p && ! p.closest( 'a' ) && ! p.closest( 'script, style, noscript, .screen-reader-text' ) && LETTER.test( t.nodeValue ) ) {
+				found = true;
+			}
+		}
+		seen.push( [ block, found ] );
+		return found;
+	}
+
+	// 3. Links inside a sentence: an underline. A link drawn as a button or a bar, or with nothing written beside it, keeps its look.
+	function underline() {
+		var links = area.querySelectorAll( '.post-content a, .comment-content a' );
+		var seen = [];
+		for ( var i = 0; i < links.length && i < 4000; i++ ) {
+			var a = links[ i ];
+			if ( a.classList.contains( IN_TEXT ) || a.matches( '.wp-block-button__link, .wp-element-button, .more-link' ) ) {
+				continue;
+			}
+			var style = window.getComputedStyle( a );
+			var bg = parse( style.backgroundColor );
+			var edged = [ 'Top', 'Right', 'Bottom', 'Left' ].some( function ( side ) {
+				return ( parseFloat( style[ 'border' + side + 'Width' ] ) || 0 ) > 0 && 'none' !== style[ 'border' + side + 'Style' ];
+			} );
+			if ( ( bg && bg[ 3 ] > 0.05 ) || edged || 'inline' !== style.display || ! wordsBeside( blockOf( a ), seen ) ) {
+				continue;
+			}
+			a.classList.add( IN_TEXT );
+			marked.push( a );
+		}
+	}
+
+	// Every measuring pass, with page fades off (2.0.31): a color a page fades in still reads as the old one until the fade ends.
+	function measure() {
+		root.classList.add( BUSY );
+		darken();
+		guard();
+		underline();
+		void root.offsetHeight;
+		root.classList.remove( BUSY );
+	}
+
 	function undo() {
 		for ( var i = changed.length - 1; i >= 0; i-- ) {
 			var c = changed[ i ];
@@ -194,9 +273,14 @@
 			}
 		}
 		changed = [];
+		marked.forEach( function ( a ) {
+			a.classList.remove( IN_TEXT );
+		} );
+		marked = [];
 	}
 
 	function set( on, keep ) {
+		root.classList.add( BUSY );
 		root.classList.toggle( 'braillewright-dark', on );
 		buttons.forEach( function ( b ) {
 			b.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
@@ -206,10 +290,54 @@
 		}
 		undo();
 		if ( on ) {
-			darken();
-			guard();
+			measure();
+		}
+		void root.offsetHeight;
+		root.classList.remove( BUSY );
+	}
+
+	// 4. A focus ring that does not show on the dark page: drawn white, or near-black on a light box, until focus moves on.
+	var ringed = null;
+	function ringBack() {
+		if ( ringed ) {
+			if ( ringed[ 1 ] ) {
+				ringed[ 0 ].style.setProperty( 'outline-color', ringed[ 1 ], ringed[ 2 ] );
+			} else {
+				ringed[ 0 ].style.removeProperty( 'outline-color' );
+			}
+			ringed = null;
 		}
 	}
+	document.addEventListener( 'focusin', function ( e ) {
+		ringBack();
+		var el = e.target;
+		if ( ! root.classList.contains( 'braillewright-dark' ) || ! el || 1 !== el.nodeType || ! area.contains( el ) || el.closest( 'svg, iframe, object, embed, .dark-mode-toggle' ) ) {
+			return;
+		}
+		var visible = false;
+		try {
+			visible = el.matches( ':focus-visible' );
+		} catch ( err ) {
+			visible = true;
+		}
+		// Fades off while measuring: a ring a page fades in still reads as its old color at this moment (Audience page chips).
+		root.classList.add( BUSY );
+		var style = window.getComputedStyle( el );
+		var drawn = 'none' !== style.outlineStyle && ( parseFloat( style.outlineWidth ) || 0 ) >= 1;
+		var ring = parse( style.outlineColor );
+		var bg = el.parentElement ? behind( el.parentElement ) : null;
+		void root.offsetHeight;
+		root.classList.remove( BUSY );
+		if ( ! visible || ! drawn || ! ring || ! bg ) {
+			return;
+		}
+		if ( ratio( over( ring, bg ), bg ) >= 3 ) {
+			return;
+		}
+		ringed = [ el, el.style.getPropertyValue( 'outline-color' ), el.style.getPropertyPriority( 'outline-color' ) ];
+		el.style.setProperty( 'outline-color', hex( ratio( WHITE, bg ) >= ratio( INK, bg ) ? WHITE : INK ), 'important' );
+	} );
+	document.addEventListener( 'focusout', ringBack );
 
 	buttons.forEach( function ( b ) {
 		b.addEventListener( 'click', function () {
@@ -245,8 +373,7 @@
 					waiting = true;
 					window.setTimeout( function () {
 						waiting = false;
-						darken();
-						guard();
+						measure();
 					}, 300 );
 					return;
 				}
