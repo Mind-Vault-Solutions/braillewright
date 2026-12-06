@@ -287,6 +287,12 @@ foreach ( $braillewright_rules[1] as $braillewright_selectors ) {
 	}
 }
 $braillewright_check( 'and the dark colors, every rule under html.braillewright-dark', false !== strpos( $braillewright_out, 'html.braillewright-dark body' ) && ! $braillewright_leaks, implode( ' | ', $braillewright_leaks ) );
+// 2.0.31 (Aaron, December 6, 2026, on toptechtidbits.com/directories/: "the numbers are underlined, and they shouldn't be"): only a
+// link js/dark-mode.js marks as inside a sentence is underlined, never every link in a post; page fades are off while the theme
+// measures; and Jetpack's Share buttons get dark colors of their own (their icon was #2c3338 on the dark page).
+$braillewright_check( 'dark mode underlines only links inside a sentence, never every link in a post', false !== strpos( $braillewright_out, '.post-content a:not(.wp-block-button__link):not(.wp-element-button):not(.more-link).bw-dark-in-text' ) && ! preg_match( '/\.post-content a:not\(\.wp-block-button__link\):not\(\.wp-element-button\):not\(\.more-link\)(,| \{)/', $braillewright_out ), $braillewright_out );
+$braillewright_check( 'and no page fades while it measures', false !== strpos( $braillewright_out, 'html.braillewright-dark-busy *, html.braillewright-dark-busy *::before, html.braillewright-dark-busy *::after { transition: none !important; }' ), $braillewright_out );
+$braillewright_check( 'and Jetpack\'s Share buttons read on a dark page: light icon and words, a dark button with a light edge', false !== strpos( $braillewright_out, 'html.braillewright-dark .main .sharedaddy .sd-content ul li a.sd-button::before' ) && false !== strpos( $braillewright_out, 'box-shadow: 0 0 0 1px #8a8a8a !important;' ), $braillewright_out );
 
 // 8. A post's own outline (2.0.27): a heading that jumps a level gets its level in the outline as aria-level, and a wordless
 // picture link with a worded twin is hidden from screen readers and the keyboard. Nothing else in the content changes.

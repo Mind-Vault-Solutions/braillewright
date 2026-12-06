@@ -27,6 +27,11 @@
  *   page. On a dark page each such picture shows that version in its own box, so its size, link and description stay the same;
  *   light pages are not touched, and nothing is printed while the box is empty, the default. Made for drkirkadams.com's signature
  *   (a photo ring, logos with dark lettering, a book on a white box), whose rules had lived in that site's Additional CSS.
+ * - Since 2.0.31 (Aaron, December 6, 2026, on toptechtidbits.com/directories/: "the numbers are underlined, and they shouldn't be";
+ *   found across that site by a whole-site review, Braillewright ops/dark_site_scan.mjs): only a link inside a sentence is
+ *   underlined, never a button, a bar or a link standing alone; page fades are off while js/dark-mode.js measures, so words on a
+ *   box fading to dark are no longer painted near-black; a dark focus ring is drawn white while its control has keyboard focus;
+ *   and Jetpack's Share buttons get dark colors of their own.
  *
  * @package Braillewright
  */
@@ -272,12 +277,21 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $within( array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', '.post-title', '.post-title a', '.post-title a:link', '.post-title a:visited' ) ) . ' { color: #ffffff; }';
 		$css .= $within( array( $plain, $plain . ':link', $plain . ':visited' ) ) . ' { color: ' . $link . '; }';
 		$css .= $within( array( $plain . ':hover', $plain . ':active', $plain . ':focus', '.post-title a:hover', '.post-title a:focus' ) ) . ' { color: #c6dafc; }';
-		$css .= $every( array( '.post-content ' . $plain, '.comment-content ' . $plain ) ) . ' { text-decoration-line: underline !important; }';
+		// 2.0.31: only a link inside a sentence is underlined (js/dark-mode.js marks it bw-dark-in-text); a button, a bar or a link with
+		// nothing written beside it keeps its light-page look. Before, every link in a post was underlined, buttons and bars included.
+		$css .= $every( array( '.post-content ' . $plain . '.bw-dark-in-text', '.comment-content ' . $plain . '.bw-dark-in-text' ) ) . ' { text-decoration-line: underline !important; }';
+		// 2.0.31: no page fades while the theme measures (js/dark-mode.js, braillewright-dark-busy), so a box's new color is the one it reads.
+		$css .= 'html.braillewright-dark-busy *, html.braillewright-dark-busy *::before, html.braillewright-dark-busy *::after { transition: none !important; }';
 		$css .= $within( array( $field, 'textarea', 'select' ) ) . ' { background: #2a2a2a !important; color: ' . $text . ' !important; border-color: #8a8a8a !important; }';
 		$css .= $within( array( $field . ':focus', 'textarea:focus', 'select:focus' ) ) . ' { background: #333333 !important; outline: 2px solid ' . $link . '; }';
 		$css .= $within( array( '::placeholder' ) ) . ' { color: #b8b8b8; opacity: 1; }';
 		$css .= $within( array( 'input[type="submit"]', '.more-link', '.more-link:link', '.more-link:visited', '.post-tags a' ) ) . ' { color: ' . $text . '; background: transparent; border-color: ' . $text . '; }';
 		$css .= $within( array( 'input[type="submit"]:hover', 'input[type="submit"]:focus', '.more-link:hover', '.more-link:focus', '.post-tags a:hover', '.post-tags a:focus' ) ) . ' { color: #121212; background: ' . $text . '; border-color: ' . $text . '; }';
+		// 2.0.31: Jetpack's Share buttons paint their icon and words #2c3338 and their edge a faint shadow, both made for a white page;
+		// on a dark one the icon vanished and the buttons lost their edge (every post on toptechtidbits.com, December 6, 2026).
+		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button', '.sharedaddy .sd-content ul li a.sd-button::before' ) ) . ' { color: ' . $text . ' !important; }';
+		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button' ) ) . ' { background: #2a2a2a !important; box-shadow: 0 0 0 1px #8a8a8a !important; }';
+		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button:hover', '.sharedaddy .sd-content ul li a.sd-button:focus' ) ) . ' { background: #3a3a3a !important; box-shadow: 0 0 0 1px ' . $text . ' !important; }';
 		$css .= $within( array( 'pre', 'code' ) ) . ' { background: #2a2a2a; color: ' . $text . '; border-color: #3a3a3a; }';
 		$css .= $within( array( 'blockquote' ) ) . ' { border-left-color: #9a9a9a; border-inline-start-color: #9a9a9a; }';
 		$css .= $within( array( 'td', 'th', '.wp-block-table td', '.wp-block-table th', '.widget_calendar th', '.widget_calendar td' ) ) . ' { border-color: #5a5a5a; }';

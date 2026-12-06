@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.30
+Stable tag: 2.0.31
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,12 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.31 =
+* Dark Mode underlines only links inside a sentence. A link drawn as a button or a bar, or a link with nothing else written beside it (a title, a list of links, a numbered line), keeps the look it has on a light page; until now every link in a post was underlined in Dark Mode, buttons and bars included.
+* Dark Mode now reads the colors a page fades in correctly: page fades are switched off while the theme measures, so words on a box that fades to dark are no longer painted near-black.
+* In Dark Mode, a focus ring a page draws in a dark color is drawn white (or near-black on a light box) while that control has keyboard focus.
+* Jetpack's Share buttons read on a dark page: a light icon and words on a dark button with a light edge.
 
 = 2.0.30 =
 * Pictures for Dark Mode, in Customizer > Dark Mode: for a picture made for a light page, such as a logo with dark lettering, give a version made for a dark page, one picture per line. On a dark page the picture shows that version and keeps its size, link and description; light pages are not changed, and nothing changes on a site that leaves the box empty.
