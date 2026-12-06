@@ -27,6 +27,7 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
 * Dark Mode now reads the colors a page fades in correctly: page fades are switched off while the theme measures, so words on a box that fades to dark are no longer painted near-black.
 * In Dark Mode, a focus ring a page draws in a dark color is drawn white (or near-black on a light box) while that control has keyboard focus.
 * Jetpack's Share buttons read on a dark page: a light icon and words on a dark button with a light edge.
+* In Dark Mode, a small icon drawn in one dark color for a white page, which all but vanishes on a dark one, is drawn in the dark page's text color. Icons of several colors (a logo, a drawing) are left alone.
 
 = 2.0.30 =
 * Pictures for Dark Mode, in Customizer > Dark Mode: for a picture made for a light page, such as a logo with dark lettering, give a version made for a dark page, one picture per line. On a dark page the picture shows that version and keeps its size, link and description; light pages are not changed, and nothing changes on a site that leaves the box empty.

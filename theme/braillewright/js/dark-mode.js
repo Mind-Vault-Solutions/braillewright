@@ -25,6 +25,10 @@
  *    a control in the content gets keyboard focus and its ring measures under 3 to 1 against what is behind it, the ring is
  *    drawn white (or near-black on a light box) until focus moves on (2.0.31; toptechtidbits.com's Audience page, rings
  *    of 1.3 to 2 to 1).
+ * 5. A small icon drawn in one color for a white page (an SVG of 64 pixels or less, every shape the same color) that measures
+ *    under 3 to 1 against what is behind it is drawn in the dark page's text color, or white or near-black, whichever reads
+ *    (2.0.31; the Braillewright page's card icons on toptechtidbits.com, near-black on the dark cards). An SVG of several
+ *    colors (a logo, a drawing) is left alone, like a picture.
  * While the theme measures, page fades are switched off (class braillewright-dark-busy): a box a page gives a color fade
  * still reads as its old color for the length of the fade, so words were once judged against white and painted near-black
  * on what became a dark box (2.0.31; the Audience page's chips and the Braillewright page's cards on toptechtidbits.com).
@@ -253,12 +257,90 @@
 		}
 	}
 
+	// 5. Small one-color icons that vanish on what is behind them: the dark page's text color, or white or near-black.
+	function icons() {
+		var todo = [];
+		var svgs = area.querySelectorAll( 'svg' );
+		for ( var i = 0; i < svgs.length && i < 400; i++ ) {
+			var svg = svgs[ i ];
+			var box = svg.getBoundingClientRect();
+			if ( ! box.width || box.width > 64 || box.height > 64 || svg.closest( '.dark-mode-toggle' ) || ( svg.parentElement && svg.parentElement.closest( 'svg' ) ) ) {
+				continue;
+			}
+			var paint = [];
+			var one = null;
+			var many = false;
+			var seeColor = function ( c, target, prop ) {
+				if ( ! c || c[ 3 ] <= 0 ) {
+					return;
+				}
+				if ( one && hex( one ) !== hex( c ) ) {
+					many = true;
+				}
+				one = one || c;
+				paint.push( [ target, prop ] );
+			};
+			var shapes = svg.querySelectorAll( 'path, circle, rect, ellipse, polygon, polyline, line, text' );
+			for ( var k = 0; k < shapes.length && k < 200 && ! many; k++ ) {
+				var style = window.getComputedStyle( shapes[ k ] );
+				if ( 'none' !== style.fill ) {
+					seeColor( parse( style.fill ), shapes[ k ], 'fill' );
+				}
+				if ( 'none' !== style.stroke && parseFloat( style.strokeWidth ) > 0 ) {
+					seeColor( parse( style.stroke ), shapes[ k ], 'stroke' );
+				}
+			}
+			// A shared symbol (<use href="#icon">): its shapes are not this icon's, so read how they are painted. One painted in
+			// currentColor takes this icon's own color; one with no paint of its own takes the <use>'s; any other color is the
+			// symbol's own and cannot be changed from here, so the icon is left alone.
+			var uses = svg.querySelectorAll( 'use' );
+			for ( var u = 0; u < uses.length && ! many; u++ ) {
+				var ref = uses[ u ].getAttribute( 'href' ) || uses[ u ].getAttribute( 'xlink:href' ) || '';
+				var symbol = 0 === ref.indexOf( '#' ) ? document.getElementById( ref.slice( 1 ) ) : null;
+				var parts = symbol ? symbol.querySelectorAll( 'path, circle, rect, ellipse, polygon, polyline, line, text' ) : [];
+				if ( ! parts.length ) {
+					many = true;
+				}
+				for ( var q = 0; q < parts.length && q < 200 && ! many; q++ ) {
+					[ 'fill', 'stroke' ].forEach( function ( prop ) {
+						// Paint is often set once on the symbol itself (fill="none" stroke="currentColor"): the nearest one counts.
+						var raw = '';
+						for ( var n = parts[ q ]; n && ! raw; n = n === symbol ? null : n.parentElement ) {
+							raw = ( n.style.getPropertyValue( prop ) || n.getAttribute( prop ) || '' ).trim().toLowerCase();
+							raw = 'inherit' === raw ? '' : raw;
+						}
+						if ( 'none' === raw || ( 'stroke' === prop && ! raw ) ) {
+							return;
+						}
+						if ( 'currentcolor' === raw ) {
+							seeColor( parse( window.getComputedStyle( svg ).color ), svg, 'color' );
+						} else if ( ! raw ) {
+							seeColor( parse( window.getComputedStyle( uses[ u ] )[ prop ] ), uses[ u ], prop );
+						} else {
+							many = true;
+						}
+					} );
+				}
+			}
+			var bg = one && ! many ? behind( svg ) : null;
+			if ( ! bg || ratio( over( one, bg ), bg ) >= 3 ) {
+				continue;
+			}
+			var own = ratio( TEXT, bg ) >= 3 ? TEXT : ( ratio( WHITE, bg ) >= ratio( INK, bg ) ? WHITE : INK );
+			paint.forEach( function ( p ) {
+				todo.push( [ p[ 0 ], p[ 1 ], hex( own ) ] );
+			} );
+		}
+		apply( todo );
+	}
+
 	// Every measuring pass, with page fades off (2.0.31): a color a page fades in still reads as the old one until the fade ends.
 	function measure() {
 		root.classList.add( BUSY );
 		darken();
 		guard();
 		underline();
+		icons();
 		void root.offsetHeight;
 		root.classList.remove( BUSY );
 	}
