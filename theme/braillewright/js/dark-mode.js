@@ -3,6 +3,9 @@
  *
  * Loaded only when the site shows the switch (inc/dark-mode.php). The reader's choice is kept in their own browser,
  * localStorage "braillewright-dark" ("on" or "off"); the early script in the head has already applied it before this runs.
+ * With no choice made, the page follows the device's own setting (prefers-color-scheme), also when the device changes it
+ * while the page is open, until the reader presses the switch (2.0.29). On a phone a copy of the switch stands beside the
+ * menu button (inc/dark-mode.php); every copy says the same and each one switches.
  *
  * Once the page is dark, two passes run over the content area:
  * 1. Boxes a post paints white or light gray itself (a newsletter's sections, a table's cells, a callout) turn dark too:
@@ -25,8 +28,9 @@
 	var INK = [ 17, 17, 17, 1 ];
 	var LEAVE = 'svg, script, style, noscript, img, picture, video, audio, iframe, canvas, object, embed, button, input, select, textarea, .dark-mode-toggle';
 	var root = document.documentElement;
-	var button = document.getElementById( 'dark-mode-toggle' );
+	var buttons = Array.prototype.slice.call( document.querySelectorAll( '.dark-mode-toggle' ) );
 	var area = document.getElementById( 'primary-container' ) || document.body;
+	var device = window.matchMedia ? window.matchMedia( '(prefers-color-scheme: dark)' ) : null;
 	var changed = [];
 
 	function remember( on ) {
@@ -34,6 +38,16 @@
 			window.localStorage.setItem( KEY, on ? 'on' : 'off' );
 		} catch ( e ) {
 			// Storage refused (a private window in some browsers): the switch still works on this page.
+		}
+	}
+
+	// The reader's own choice, "on" or "off", or null while they have made none.
+	function chosen() {
+		try {
+			var v = window.localStorage.getItem( KEY );
+			return 'on' === v || 'off' === v ? v : null;
+		} catch ( e ) {
+			return null;
 		}
 	}
 
@@ -184,9 +198,9 @@
 
 	function set( on, keep ) {
 		root.classList.toggle( 'braillewright-dark', on );
-		if ( button ) {
-			button.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
-		}
+		buttons.forEach( function ( b ) {
+			b.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+		} );
 		if ( keep ) {
 			remember( on );
 		}
@@ -197,12 +211,27 @@
 		}
 	}
 
-	if ( button ) {
-		button.addEventListener( 'click', function () {
+	buttons.forEach( function ( b ) {
+		b.addEventListener( 'click', function () {
 			set( ! root.classList.contains( 'braillewright-dark' ), true );
 		} );
-	}
+	} );
 	set( root.classList.contains( 'braillewright-dark' ), false );
+
+	// A device that changes its own setting while the page is open (many switch at sunset): the page follows it, as long as
+	// the reader has not pressed the switch and the page is not a ?braillewright_dark=1 preview.
+	if ( device ) {
+		var follow = function () {
+			if ( null === chosen() && ! /[?&]braillewright_dark=1(&|$)/.test( window.location.search ) ) {
+				set( device.matches, false );
+			}
+		};
+		if ( device.addEventListener ) {
+			device.addEventListener( 'change', follow );
+		} else if ( device.addListener ) {
+			device.addListener( follow );
+		}
+	}
 
 	// Stories that arrive later (infinite scroll, "load more") are measured too, while the page is dark.
 	if ( window.MutationObserver ) {

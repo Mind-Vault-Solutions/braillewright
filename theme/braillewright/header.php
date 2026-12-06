@@ -36,6 +36,7 @@ if ( function_exists( 'wp_body_open' ) ) {
 				<span class="screen-reader-text"><?php echo esc_html_x( 'open menu', 'verb: open the menu', 'braillewright' ); ?></span>
 				<?php echo braillewright_svg_output( 'toggle-navigation' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns a hardcoded literal SVG; no user data. ?>
 			</button>
+			<?php braillewright_dark_mode_button( 'phone' ); // 2.0.29: on a phone the Dark Mode button stands here, in view, not inside the folded menu. ?>
 			<div id="menu-primary-container" class="menu-primary-container">
 				<div class="icon-container">
 					<?php braillewright_social_icons_output(); ?>

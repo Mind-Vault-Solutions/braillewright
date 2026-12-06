@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.28
+Stable tag: 2.0.29
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,10 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.29 =
+* Dark Mode follows each reader's own device: a reader whose phone or computer is set to dark gets dark pages without pressing anything, and the page changes with the device, until the reader presses the button; from then on their own choice wins.
+* On a phone the Dark Mode button stands beside the menu button, in view at the top, instead of inside the folded menu.
 
 = 2.0.28 =
 * An empty link, such as the picture link a Content Views list prints for a post with no featured picture, is skipped by screen readers and the keyboard too when the post's title link beside it goes to the same place. Version 2.0.27 did this only for links holding a picture.
