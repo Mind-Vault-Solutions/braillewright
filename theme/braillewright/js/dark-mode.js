@@ -15,7 +15,8 @@
  *    of the boxes around it, see-through layers mixed in). Words under 4.5 to 1, or 3 to 1 when large (24 pixels, or
  *    18.66 bold), get the dark page's own color (light blue for a link, white for a heading, light gray for the rest)
  *    where that reads well there, and otherwise white or near-black, whichever reads better. Words over a picture are left
- *    alone, since a picture's colors cannot be read.
+ *    alone, since a picture's colors cannot be read. A list item's bullet, drawn in the item's own color, is measured the same
+ *    way, also when the item holds only a link (2.0.32).
  * 3. Links inside a sentence get an underline (class bw-dark-in-text), since on a dark page the colors that set a link apart
  *    from the words around it are gone. A link that stands alone keeps the look it has on a light page: one drawn as a
  *    button or a bar (its own background, edge or block shape) or one with nothing else written beside it (a title, a list
@@ -174,16 +175,26 @@
 		apply( todo );
 	}
 
+	// A list item's bullet is drawn in the item's own color, so it is measured like words, also when the item holds nothing but a
+	// link (2.0.32: on toptechtidbits.com/braillewright/ a list of links kept near-black bullets on a dark box, 1.04 to 1).
+	function drawsMarker( el, style ) {
+		return 'LI' === el.tagName && 'list-item' === style.display && 'none' !== style.listStyleType;
+	}
+
 	// 2. Words that no longer read well on what is behind them.
 	function guard() {
 		var todo = [];
 		var all = area.querySelectorAll( '*' );
 		for ( var i = 0; i < all.length && i < 8000; i++ ) {
 			var el = all[ i ];
-			if ( ! holdsWords( el ) || el.closest( 'svg, script, style, noscript, .dark-mode-toggle' ) ) {
+			var words = holdsWords( el );
+			if ( ( ! words && 'LI' !== el.tagName ) || el.closest( 'svg, script, style, noscript, .dark-mode-toggle' ) ) {
 				continue;
 			}
 			var style = window.getComputedStyle( el );
+			if ( ! words && ! drawsMarker( el, style ) ) {
+				continue;
+			}
 			var color = parse( style.color );
 			var bg = color && 'none' !== style.display && 'hidden' !== style.visibility ? behind( el ) : null;
 			if ( ! bg ) {
