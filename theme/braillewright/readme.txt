@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.31
+Stable tag: 2.0.32
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,9 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.32 =
+* In Dark Mode, Jetpack's infinite-scroll footer (the bar along the bottom of list pages such as the front page, categories and search) is dark with light words, as it reads in light mode; it had stayed a near-white bar.
 
 = 2.0.31 =
 * Dark Mode underlines only links inside a sentence. A link drawn as a button or a bar, or a link with nothing else written beside it (a title, a list of links, a numbered line), keeps the look it has on a light page; until now every link in a post was underlined in Dark Mode, buttons and bars included.

@@ -293,6 +293,9 @@ $braillewright_check( 'and the dark colors, every rule under html.braillewright-
 $braillewright_check( 'dark mode underlines only links inside a sentence, never every link in a post', false !== strpos( $braillewright_out, '.post-content a:not(.wp-block-button__link):not(.wp-element-button):not(.more-link).bw-dark-in-text' ) && ! preg_match( '/\.post-content a:not\(\.wp-block-button__link\):not\(\.wp-element-button\):not\(\.more-link\)(,| \{)/', $braillewright_out ), $braillewright_out );
 $braillewright_check( 'and no page fades while it measures', false !== strpos( $braillewright_out, 'html.braillewright-dark-busy *, html.braillewright-dark-busy *::before, html.braillewright-dark-busy *::after { transition: none !important; }' ), $braillewright_out );
 $braillewright_check( 'and Jetpack\'s Share buttons read on a dark page: light icon and words, a dark button with a light edge', false !== strpos( $braillewright_out, 'html.braillewright-dark .main .sharedaddy .sd-content ul li a.sd-button::before' ) && false !== strpos( $braillewright_out, 'box-shadow: 0 0 0 1px #8a8a8a !important;' ), $braillewright_out );
+// 2.0.32 (Aaron, round 2026-12-06-ain-dark-mode-site-A q2: "Fix It in the Theme Now, Staging First"): Jetpack's infinite-scroll
+// footer, near-white and outside the content area, is dark on a dark page, its words light.
+$braillewright_check( 'and Jetpack\'s infinite-scroll footer is a dark bar with light words', false !== strpos( $braillewright_out, 'html.braillewright-dark #infinite-footer .container { background-color: rgba(30, 30, 30, 0.95);' ) && false !== strpos( $braillewright_out, 'html.braillewright-dark #infinite-footer .blog-credits a:visited' ), $braillewright_out );
 
 // 8. A post's own outline (2.0.27): a heading that jumps a level gets its level in the outline as aria-level, and a wordless
 // picture link with a worded twin is hidden from screen readers and the keyboard. Nothing else in the content changes.
