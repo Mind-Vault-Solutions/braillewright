@@ -24,6 +24,7 @@ Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solution
 
 = 2.0.32 =
 * In Dark Mode, Jetpack's infinite-scroll footer (the bar along the bottom of list pages such as the front page, categories and search) is dark with light words, as it reads in light mode; it had stayed a near-white bar.
+* In Dark Mode, the bullet beside a list item that holds only a link is measured and recolored like words, so it no longer stays dark on a dark box.
 
 = 2.0.31 =
 * Dark Mode underlines only links inside a sentence. A link drawn as a button or a bar, or a link with nothing else written beside it (a title, a list of links, a numbered line), keeps the look it has on a light page; until now every link in a post was underlined in Dark Mode, buttons and bars included.
