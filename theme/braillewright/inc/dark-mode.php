@@ -32,6 +32,10 @@
  *   underlined, never a button, a bar or a link standing alone; page fades are off while js/dark-mode.js measures, so words on a
  *   box fading to dark are no longer painted near-black; a dark focus ring is drawn white while its control has keyboard focus;
  *   and Jetpack's Share buttons get dark colors of their own.
+ * - Since 2.0.32 (Aaron, round 2026-12-06-ain-dark-mode-site-A q2: "Fix It in the Theme Now, Staging First"): Jetpack's
+ *   infinite-scroll footer, the bar fixed to the bottom of list pages (front page, categories, search, authors), is dark on a dark
+ *   page, with its words as they read in light mode. It had stayed near-white (rgba(255, 255, 255, 0.8)), outside the content
+ *   area js/dark-mode.js works in (found by the Access Information News review, December 6, 2026).
  *
  * @package Braillewright
  */
@@ -292,6 +296,12 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button', '.sharedaddy .sd-content ul li a.sd-button::before' ) ) . ' { color: ' . $text . ' !important; }';
 		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button' ) ) . ' { background: #2a2a2a !important; box-shadow: 0 0 0 1px #8a8a8a !important; }';
 		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button:hover', '.sharedaddy .sd-content ul li a.sd-button:focus' ) ) . ' { background: #3a3a3a !important; box-shadow: 0 0 0 1px ' . $text . ' !important; }';
+		// 2.0.32: Jetpack's infinite-scroll footer, a bar fixed to the bottom of list pages and outside the content area, is near-white
+		// (rgba(255, 255, 255, 0.8)) with near-black words; on a dark page it stayed a white bar (accessinformationnews.com and
+		// toptechtidbits.com, December 6, 2026). Dark here, see-through as Jetpack draws it, its words as they read in light mode.
+		$css .= $every( array( '#infinite-footer .container' ) ) . ' { background-color: rgba(30, 30, 30, 0.95); border-top-color: #3a3a3a; }';
+		$css .= $every( array( '#infinite-footer .blog-info a', '#infinite-footer .blog-info a:link', '#infinite-footer .blog-info a:visited', '#infinite-footer .blog-info a:hover', '#infinite-footer .blog-info a:focus' ) ) . ' { color: #ffffff; }';
+		$css .= $every( array( '#infinite-footer .blog-credits', '#infinite-footer .blog-credits a', '#infinite-footer .blog-credits a:link', '#infinite-footer .blog-credits a:visited', '#infinite-footer .blog-credits a:hover', '#infinite-footer .blog-credits a:focus' ) ) . ' { color: ' . $text . '; }';
 		$css .= $within( array( 'pre', 'code' ) ) . ' { background: #2a2a2a; color: ' . $text . '; border-color: #3a3a3a; }';
 		$css .= $within( array( 'blockquote' ) ) . ' { border-left-color: #9a9a9a; border-inline-start-color: #9a9a9a; }';
 		$css .= $within( array( 'td', 'th', '.wp-block-table td', '.wp-block-table th', '.widget_calendar th', '.widget_calendar td' ) ) . ' { border-color: #5a5a5a; }';
