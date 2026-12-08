@@ -7,7 +7,7 @@
  * while the page is open, until the reader presses the switch (2.0.29). On a phone a copy of the switch stands beside the
  * menu button (inc/dark-mode.php); every copy says the same and each one switches.
  *
- * Once the page is dark, two passes run over the content area:
+ * Once the page is dark, these passes run over the content area:
  * 1. Boxes a post paints white or light gray itself (a newsletter's sections, a table's cells, a callout) turn dark too:
  *    white ones the color of the article box, light gray ones a step lighter, so a gray box inside a white one still
  *    shows. Colored boxes (a yellow label) keep their color, and pictures are never touched.
@@ -30,6 +30,10 @@
  *    under 3 to 1 against what is behind it is drawn in the dark page's text color, or white or near-black, whichever reads
  *    (2.0.31; the Braillewright page's card icons on toptechtidbits.com, near-black on the dark cards). An SVG of several
  *    colors (a logo, a drawing) is left alone, like a picture.
+ * 6. A dividing line a post draws for a white page (an <hr> or a separator, most often black) that measures under 3 to 1
+ *    against what is behind it is drawn in the dark page's line color, #8a8a8a (2.0.32; drkirkadams.com, 177 black rules on
+ *    32 pages, 1.26 to 1 on the dark box: the sections of its Media, Press and Calendar pages ran together). A line that
+ *    still reads (a blue rule) keeps its color.
  * While the theme measures, page fades are switched off (class braillewright-dark-busy): a box a page gives a color fade
  * still reads as its old color for the length of the fade, so words were once judged against white and painted near-black
  * on what became a dark box (2.0.31; the Audience page's chips and the Braillewright page's cards on toptechtidbits.com).
@@ -43,6 +47,7 @@
 	var LINK = [ 138, 180, 248, 1 ];
 	var WHITE = [ 255, 255, 255, 1 ];
 	var INK = [ 17, 17, 17, 1 ];
+	var LINE = [ 138, 138, 138, 1 ];
 	var LEAVE = 'svg, script, style, noscript, img, picture, video, audio, iframe, canvas, object, embed, button, input, select, textarea, .dark-mode-toggle';
 	var root = document.documentElement;
 	var buttons = Array.prototype.slice.call( document.querySelectorAll( '.dark-mode-toggle' ) );
@@ -345,6 +350,32 @@
 		apply( todo );
 	}
 
+	// 6. Dividing lines that vanish on what is behind them: the edge or the fill that draws the line, in the dark page's line color.
+	function rules() {
+		var todo = [];
+		var lines = area.querySelectorAll( 'hr, .wp-block-separator, [role="separator"]' );
+		for ( var i = 0; i < lines.length && i < 2000; i++ ) {
+			var el = lines[ i ];
+			var style = window.getComputedStyle( el );
+			var bg = 'none' !== style.display && 'hidden' !== style.visibility && el.parentElement && ! el.closest( LEAVE ) ? behind( el.parentElement ) : null;
+			if ( ! bg ) {
+				continue;
+			}
+			var faint = function ( c ) {
+				return c && c[ 3 ] > 0 && ratio( over( c, bg ), bg ) < 3;
+			};
+			if ( [ 'Top', 'Right', 'Bottom', 'Left' ].some( function ( side ) {
+				return ( parseFloat( style[ 'border' + side + 'Width' ] ) || 0 ) >= 1 && 'none' !== style[ 'border' + side + 'Style' ] && 'hidden' !== style[ 'border' + side + 'Style' ] && faint( parse( style[ 'border' + side + 'Color' ] ) );
+			} ) ) {
+				todo.push( [ el, 'border-color', hex( LINE ) ] );
+			}
+			if ( faint( parse( style.backgroundColor ) ) ) {
+				todo.push( [ el, 'background-color', hex( LINE ) ] );
+			}
+		}
+		apply( todo );
+	}
+
 	// Every measuring pass, with page fades off (2.0.31): a color a page fades in still reads as the old one until the fade ends.
 	function measure() {
 		root.classList.add( BUSY );
@@ -352,6 +383,7 @@
 		guard();
 		underline();
 		icons();
+		rules();
 		void root.offsetHeight;
 		root.classList.remove( BUSY );
 	}

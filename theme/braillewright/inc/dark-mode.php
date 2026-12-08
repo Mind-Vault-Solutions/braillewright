@@ -36,6 +36,10 @@
  *   infinite-scroll footer, the bar fixed to the bottom of list pages (front page, categories, search, authors), is dark on a dark
  *   page, with its words as they read in light mode. It had stayed near-white (rgba(255, 255, 255, 0.8)), outside the content
  *   area js/dark-mode.js works in (found by the Access Information News review, December 6, 2026).
+ * - Also in 2.0.32 (found by the drkirkadams.com review, December 7, 2026): dividing lines stay plain to see on a dark page. The
+ *   theme's own lines are drawn #8a8a8a (they were #3a3a3a, 1.5 to 1 on the article box), and a line a post paints itself for a
+ *   white page (an <hr> with an inline black fill: 177 of them on 32 drkirkadams.com pages) is redrawn in that gray by
+ *   js/dark-mode.js when it measures under 3 to 1, so a page's sections no longer run together.
  *
  * @package Braillewright
  */
@@ -306,7 +310,9 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $within( array( 'blockquote' ) ) . ' { border-left-color: #9a9a9a; border-inline-start-color: #9a9a9a; }';
 		$css .= $within( array( 'td', 'th', '.wp-block-table td', '.wp-block-table th', '.widget_calendar th', '.widget_calendar td' ) ) . ' { border-color: #5a5a5a; }';
 		$css .= $within( array( '.wp-block-table thead', '.widget_calendar thead', '.wp-block-table.is-style-stripes tbody tr:nth-child(odd)' ) ) . ' { background: #2a2a2a; }';
-		$css .= $within( array( 'hr', '.wp-block-separator' ) ) . ' { border-color: #3a3a3a; background-color: #3a3a3a; }';
+		// 2.0.32 (December 7): lines in #8a8a8a (4.8 to 1 on the article box), as plain to see as the gray line of a light page (3.9 to 1); until then
+		// #3a3a3a, 1.5 to 1, all but invisible. A line a post paints itself (an inline black rule) is redrawn by js/dark-mode.js.
+		$css .= $within( array( 'hr', '.wp-block-separator' ) ) . ' { border-color: #8a8a8a; background-color: #8a8a8a; }';
 		$css .= $within( array( '.pagination a.current', '.pagination span.current', '.sticky-status' ) ) . ' { background: #3a3a3a; color: #ffffff; }';
 		$css .= $within( array( '.widget_calendar #today' ) ) . ' { background: ' . $text . '; color: #121212; }';
 		$css .= $within( array( '#jp-relatedposts .jp-relatedposts-items .jp-relatedposts-post .jp-relatedposts-post-date', '#jp-relatedposts .jp-relatedposts-items .jp-relatedposts-post .jp-relatedposts-post-context', '.wp-caption-text', 'figcaption' ) ) . ' { color: #c8c8c8; opacity: 1; }';

@@ -296,6 +296,11 @@ $braillewright_check( 'and Jetpack\'s Share buttons read on a dark page: light i
 // 2.0.32 (Aaron, round 2026-12-06-ain-dark-mode-site-A q2: "Fix It in the Theme Now, Staging First"): Jetpack's infinite-scroll
 // footer, near-white and outside the content area, is dark on a dark page, its words light.
 $braillewright_check( 'and Jetpack\'s infinite-scroll footer is a dark bar with light words', false !== strpos( $braillewright_out, 'html.braillewright-dark #infinite-footer .container { background-color: rgba(30, 30, 30, 0.95);' ) && false !== strpos( $braillewright_out, 'html.braillewright-dark #infinite-footer .blog-credits a:visited' ), $braillewright_out );
+// 2.0.32 (drkirkadams.com review, December 7, 2026): dividing lines plain to see, #8a8a8a, never the #3a3a3a that all but vanished
+// (1.5 to 1 on the article box); js/dark-mode.js redraws a line a post paints itself (an inline black rule) in the same gray.
+$braillewright_check( 'and dividing lines are drawn plain to see (#8a8a8a), not #3a3a3a', false !== strpos( $braillewright_out, 'html.braillewright-dark .sidebar-primary .wp-block-separator { border-color: #8a8a8a; background-color: #8a8a8a; }' ) && false === strpos( $braillewright_out, 'background-color: #3a3a3a' ), $braillewright_out );
+$braillewright_script = (string) file_get_contents( get_template_directory() . '/js/build/dark-mode.min.js' );
+$braillewright_check( 'and the theme\'s script redraws the lines a post paints too faint', false !== strpos( $braillewright_script, 'hr, .wp-block-separator, [role="separator"]' ) && false !== strpos( $braillewright_script, '138' ), substr( $braillewright_script, 0, 200 ) );
 
 // 8. A post's own outline (2.0.27): a heading that jumps a level gets its level in the outline as aria-level, and a wordless
 // picture link with a worded twin is hidden from screen readers and the keyboard. Nothing else in the content changes.
