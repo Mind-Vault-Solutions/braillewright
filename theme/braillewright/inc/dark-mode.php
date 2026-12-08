@@ -40,6 +40,9 @@
  *   theme's own lines are drawn #8a8a8a (they were #3a3a3a, 1.5 to 1 on the article box), and a line a post paints itself for a
  *   white page (an <hr> with an inline black fill: 177 of them on 32 drkirkadams.com pages) is redrawn in that gray by
  *   js/dark-mode.js when it measures under 3 to 1, so a page's sections no longer run together.
+ * - Since 2.0.33 (Aaron, round 2026-12-07-dka-dark-mode-A q5: "Make Them Dark in Dark Mode"): a dropdown menu that opens as a box
+ *   over the page, 900 pixels and wider, is dark on a dark page with light words; it had stayed the site's white box. The menu bar
+ *   itself, and a dropdown inside the folded phone menu, keep the site's own colors.
  *
  * @package Braillewright
  */
@@ -166,7 +169,7 @@ if ( ! function_exists( 'braillewright_dark_mode_customize_register' ) ) {
 			'dark_mode_switch',
 			array(
 				'label'       => __( 'Show a Dark Mode Switch for Readers?', 'braillewright' ),
-				'description' => __( 'Adds a Dark Mode button beside the icons in the header; on a phone it stands beside the menu button. A reader whose phone or computer is set to dark gets dark pages without pressing anything. A reader who presses the button reads every page of this site the way they chose until they press it again, and their browser remembers the choice. The header, the menu, the breadcrumbs and the footer keep their own colors.', 'braillewright' ),
+				'description' => __( 'Adds a Dark Mode button beside the icons in the header; on a phone it stands beside the menu button. A reader whose phone or computer is set to dark gets dark pages without pressing anything. A reader who presses the button reads every page of this site the way they chose until they press it again, and their browser remembers the choice. The header, the menu bar, the breadcrumbs and the footer keep their own colors; a dropdown menu that opens over the page turns dark.', 'braillewright' ),
 				'section'     => 'braillewright_dark_mode',
 				'type'        => 'radio',
 				'choices'     => array(
@@ -306,6 +309,17 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $every( array( '#infinite-footer .container' ) ) . ' { background-color: rgba(30, 30, 30, 0.95); border-top-color: #3a3a3a; }';
 		$css .= $every( array( '#infinite-footer .blog-info a', '#infinite-footer .blog-info a:link', '#infinite-footer .blog-info a:visited', '#infinite-footer .blog-info a:hover', '#infinite-footer .blog-info a:focus' ) ) . ' { color: #ffffff; }';
 		$css .= $every( array( '#infinite-footer .blog-credits', '#infinite-footer .blog-credits a', '#infinite-footer .blog-credits a:link', '#infinite-footer .blog-credits a:visited', '#infinite-footer .blog-credits a:hover', '#infinite-footer .blog-credits a:focus' ) ) . ' { color: ' . $text . '; }';
+		// 2.0.33 (Aaron, round 2026-12-07-dka-dark-mode-A q5: "Make Them Dark in Dark Mode"): a dropdown menu that opens as a box over
+		// the page (900 pixels and wider, the menu's own breakpoint) is dark on a dark page, its words light, the item under the mouse a
+		// step lighter; it had stayed the site's white box (drkirkadams.com's Calendar, Services and Webinars, December 7, 2026). On a
+		// phone a dropdown opens inside the folded menu, which keeps the site's own colors like the header. These outrank the Customizer's
+		// dropdown colors (features/inc/colors.php) and the Dropdown Menus settings (inc/dropdown-menu.php) by one class.
+		$css .= '@media all and (min-width: 56.25em) { ';
+		$css .= $every( array( '.menu-primary ul ul' ) ) . ' { background: #1e1e1e; border-color: #5a5a5a; box-shadow: 0 0 0 1px #3a3a3a, 0 4px 12px rgba(0, 0, 0, 0.5); }';
+		$css .= $every( array( '.menu-primary ul ul a', '.menu-primary ul ul a:link', '.menu-primary ul ul a:visited' ) ) . ' { color: ' . $text . '; }';
+		$css .= $every( array( '.menu-primary ul ul li:hover > a', '.menu-primary ul ul a:hover', '.menu-primary ul ul a:active', '.menu-primary ul ul a:focus' ) ) . ' { background: #3a3a3a; color: #ffffff; }';
+		$css .= $every( array( '.menu-primary ul ul li.current-menu-item:not(:hover) > a:not(:focus)', '.menu-primary ul ul li.current_page_item:not(:hover) > a:not(:focus)' ) ) . ' { color: #ffffff; }';
+		$css .= ' }';
 		$css .= $within( array( 'pre', 'code' ) ) . ' { background: #2a2a2a; color: ' . $text . '; border-color: #3a3a3a; }';
 		$css .= $within( array( 'blockquote' ) ) . ' { border-left-color: #9a9a9a; border-inline-start-color: #9a9a9a; }';
 		$css .= $within( array( 'td', 'th', '.wp-block-table td', '.wp-block-table th', '.widget_calendar th', '.widget_calendar td' ) ) . ' { border-color: #5a5a5a; }';
