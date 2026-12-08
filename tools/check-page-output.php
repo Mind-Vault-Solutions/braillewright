@@ -299,6 +299,9 @@ $braillewright_check( 'and Jetpack\'s infinite-scroll footer is a dark bar with 
 // 2.0.32 (drkirkadams.com review, December 7, 2026): dividing lines plain to see, #8a8a8a, never the #3a3a3a that all but vanished
 // (1.5 to 1 on the article box); js/dark-mode.js redraws a line a post paints itself (an inline black rule) in the same gray.
 $braillewright_check( 'and dividing lines are drawn plain to see (#8a8a8a), not #3a3a3a', false !== strpos( $braillewright_out, 'html.braillewright-dark .sidebar-primary .wp-block-separator { border-color: #8a8a8a; background-color: #8a8a8a; }' ) && false === strpos( $braillewright_out, 'background-color: #3a3a3a' ), $braillewright_out );
+// 2.0.33 (Aaron, round 2026-12-07-dka-dark-mode-A q5: "Make Them Dark in Dark Mode"): a dropdown that opens over the page (900 pixels
+// and wider) is dark with light words, and only there: on a phone it opens inside the menu, which keeps the site's colors.
+$braillewright_check( 'and a dropdown menu that opens over the page is dark, from 900 pixels only', false !== strpos( $braillewright_out, '@media all and (min-width: 56.25em) { html.braillewright-dark .menu-primary ul ul { background: #1e1e1e;' ) && false !== strpos( $braillewright_out, 'html.braillewright-dark .menu-primary ul ul a:focus { background: #3a3a3a; color: #ffffff; }' ) && 1 === substr_count( $braillewright_out, 'html.braillewright-dark .menu-primary ul ul {' ), $braillewright_out );
 $braillewright_script = (string) file_get_contents( get_template_directory() . '/js/build/dark-mode.min.js' );
 $braillewright_check( 'and the theme\'s script redraws the lines a post paints too faint', false !== strpos( $braillewright_script, 'hr, .wp-block-separator, [role="separator"]' ) && false !== strpos( $braillewright_script, '138' ), substr( $braillewright_script, 0, 200 ) );
 
