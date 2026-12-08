@@ -1,6 +1,12 @@
 # Local / tooling
 node_modules/
 vendor/
+# ...except the Plugin Update Checker's own vendor folder, which is part of the
+# theme (its Autoloader loads vendor/Parsedown.php and vendor/PucReadmeParser.php).
+# Ignoring it kept those three files out of git, so CI's wpcom artifact (what TTT
+# staging deploys), every worktree and every fresh clone lacked them; only the
+# release zips built from the main checkout's untracked copy had them (2026-12-08).
+!/theme/braillewright/lib/plugin-update-checker/vendor/
 *.log
 .DS_Store
 Thumbs.db

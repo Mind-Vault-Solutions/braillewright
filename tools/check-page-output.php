@@ -137,7 +137,9 @@ $braillewright_out = $braillewright_print(
 		get_template_part( 'logo' );
 	}
 );
-$braillewright_check( 'the logo has its width and height', preg_match( '/<img[^>]*\bwidth="\d{3,}"[^>]*\bheight="\d{2,}"/', $braillewright_out ), $braillewright_out );
+// In any order: WordPress 7.2's wp_kses() prints attributes A to Z (height before width), and logo.php passes
+// through wp_kses(). Until 2026-12-08 this check wanted width first and failed on 7.2 with both present.
+$braillewright_check( 'the logo has its width and height', preg_match( '/<img\b[^>]*>/', $braillewright_out, $braillewright_img ) && preg_match( '/\swidth="\d{3,}"/', $braillewright_img[0] ) && preg_match( '/\sheight="\d{2,}"/', $braillewright_img[0] ), $braillewright_out );
 $braillewright_check( 'and smaller files for the size the Customizer says', preg_match( '/\ssrcset="[^"]+\d+w,/', $braillewright_out ) && false !== strpos( $braillewright_out, 'sizes="(min-width: 844px) 750px, 89vw"' ), $braillewright_out );
 $braillewright_check( 'and its class, its text and the link home', preg_match( '/<a [^>]*>.*<img[^>]*\balt="[^"]+"/s', $braillewright_out ) && preg_match( '/<img[^>]*\bclass=.logo./', $braillewright_out ), $braillewright_out );
 $braillewright_mod( 'header_image_upload', $braillewright_address );

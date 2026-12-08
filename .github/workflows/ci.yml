@@ -53,6 +53,18 @@ jobs:
       - name: Prove the classified token gate still rejects regressions
         run: php .github/scripts/test-token-gate.php
 
+      # The Plugin Update Checker's vendor files (vendor/Parsedown.php, ParsedownModern.php,
+      # PucReadmeParser.php) must be in the checkout AND tracked by git, because the
+      # package-theme job below uploads this checkout as the `wpcom` artifact that TTT
+      # staging deploys. Until 2026-12-08 the .gitignore line `vendor/` kept them out of
+      # git, so staging ran without them. The list is read from the library itself. In
+      # this required job for the same reason as the step above (no sixth required check).
+      - name: Update checker's vendor files are present and tracked (and the check can still fail)
+        run: |
+          set -euo pipefail
+          python3 tools/check-puc-vendor.py --self-test
+          python3 tools/check-puc-vendor.py
+
   # ---------------------------------------------------------------------------
   # BLOCKING. Verified 0 findings on PHP 8.3 (CI run 2026-06-18), so this gate
   # is enforced. PHPCompatibilityWP accounts for WordPress core polyfills.
