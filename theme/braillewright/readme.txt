@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.34
+Stable tag: 2.0.35
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,9 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.35 =
+* Pictures for Dark Mode takes a picture whose file name holds a letter outside plain ASCII, such as "logo-150-×-150.png", written as it appears on the page or percent-encoded, and finds that picture on a dark page either way; such a line had been left out when saved.
 
 = 2.0.34 =
 * In Dark Mode, a post's tag buttons keep dark words on their light fill under the mouse and with keyboard focus; the words had taken the light link color and all but vanished.

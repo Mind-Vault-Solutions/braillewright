@@ -43,6 +43,9 @@
  * - Since 2.0.33 (Aaron, round 2026-12-07-dka-dark-mode-A q5: "Make Them Dark in Dark Mode"): a dropdown menu that opens as a box
  *   over the page, 900 pixels and wider, is dark on a dark page with light words; it had stayed the site's white box. The menu bar
  *   itself, and a dropdown inside the folded phone menu, keep the site's own colors.
+ * - Since 2.0.35 (found writing to Casey Mathews of webfriendlyhelp.com, December 15, 2026, on Aaron's answer to round
+ *   2026-12-14-wordpress-eleven-A q3): Pictures for Dark Mode takes a picture whose file name holds a letter outside plain ASCII
+ *   (his logo, "Web-Friendly-Help-150-×-150-px-2.png"), written as the page writes it or percent-encoded, and matches it both ways.
  *
  * @package Braillewright
  */
@@ -74,6 +77,25 @@ if ( ! function_exists( 'braillewright_dark_mode_sanitize' ) ) {
 	}
 }
 
+if ( ! function_exists( 'braillewright_dark_mode_encode_letters' ) ) {
+	/**
+	 * An address with its letters outside plain ASCII percent-encoded, as a browser sends it: "Help-150-×-150" becomes
+	 * "Help-150-%C3%97-150". Everything else is left as it is.
+	 *
+	 * @param string $address An address.
+	 * @return string
+	 */
+	function braillewright_dark_mode_encode_letters( $address ) {
+		return (string) preg_replace_callback(
+			'/[^\x00-\x7F]+/',
+			function ( $m ) {
+				return rawurlencode( $m[0] );
+			},
+			(string) $address
+		);
+	}
+}
+
 if ( ! function_exists( 'braillewright_dark_mode_picture_pair' ) ) {
 	/**
 	 * One line of Pictures for Dark Mode, read: a picture's address and its dark version's, separated by spaces (a "|", "=>" or
@@ -81,14 +103,21 @@ if ( ! function_exists( 'braillewright_dark_mode_picture_pair' ) ) {
 	 * is matched by, so it may hold only the characters a file path needs, and the second may hold nothing that could end a CSS
 	 * url() or a style element. Anything else is not a pair.
 	 *
+	 * Since 2.0.35, a file name with a letter outside plain ASCII is accepted as a page writes it or percent-encoded (Casey
+	 * Mathews' logo on webfriendlyhelp.com, "Web-Friendly-Help-150-×-150-px-2.png", December 15, 2026: the line was dropped on
+	 * save, and its encoded form never matched). A page writes such a name either way (the "×" itself in a picture that loads
+	 * late, "%C3%97" in the copy WordPress.com's image server draws), and a selector matches the src as written, so the path
+	 * comes back decoded too when that differs.
+	 *
 	 * @param string $line One line.
-	 * @return array|null array( picture address, dark version's address, picture's path ), or null.
+	 * @return array|null array( picture address, dark version's address, picture's path, the path decoded or '' ), or null.
 	 */
 	function braillewright_dark_mode_picture_pair( $line ) {
 		$parts = preg_split( '/(?:\s|\||=>|\x{2192})+/u', trim( (string) $line ), -1, PREG_SPLIT_NO_EMPTY );
 		if ( ! is_array( $parts ) || 2 !== count( $parts ) ) {
 			return null;
 		}
+		$parts = array_map( 'braillewright_dark_mode_encode_letters', $parts );
 		foreach ( $parts as $part ) {
 			if ( ! preg_match( '#^https?://[^\s"\'()\\\\<>{};]+$#i', $part ) || esc_url_raw( $part, array( 'http', 'https' ) ) !== $part ) {
 				return null;
@@ -98,7 +127,16 @@ if ( ! function_exists( 'braillewright_dark_mode_picture_pair' ) ) {
 		if ( ! is_string( $path ) || ! preg_match( '#^/[A-Za-z0-9._~%/-]*[A-Za-z0-9_~%-]\.[A-Za-z0-9]+$#', $path ) ) {
 			return null;
 		}
-		return array( $parts[0], $parts[1], $path );
+		// Decoded, it may hold only what the path above allows plus letters outside ASCII (never a quote, a bracket, a space or a
+		// control character), and it must be whole UTF-8: preg_match with /u refuses anything else.
+		$plain = '';
+		if ( false !== strpos( $path, '%' ) ) {
+			$decoded = rawurldecode( $path );
+			if ( $decoded !== $path && preg_match( '#^/[A-Za-z0-9._~/\x{A0}-\x{10FFFF}-]+$#u', $decoded ) ) {
+				$plain = $decoded;
+			}
+		}
+		return array( $parts[0], $parts[1], $path, $plain );
 	}
 }
 
@@ -137,7 +175,11 @@ if ( ! function_exists( 'braillewright_dark_mode_pictures_css' ) ) {
 		foreach ( (array) preg_split( '/\r\n|\r|\n/', (string) $value ) as $line ) {
 			$pair = braillewright_dark_mode_picture_pair( $line );
 			if ( $pair ) {
-				$css .= 'html.braillewright-dark img[src*="' . $pair[2] . '"] { object-position: -10000px 0; background: url("' . $pair[1] . '") center / contain no-repeat; }';
+				$selector = 'html.braillewright-dark img[src*="' . $pair[2] . '"]';
+				if ( '' !== $pair[3] ) {
+					$selector .= ', html.braillewright-dark img[src*="' . $pair[3] . '"]'; // 2.0.35: the name as a page writes it.
+				}
+				$css .= $selector . ' { object-position: -10000px 0; background: url("' . $pair[1] . '") center / contain no-repeat; }';
 			}
 		}
 		return $css;
