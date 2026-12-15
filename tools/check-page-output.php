@@ -276,6 +276,15 @@ $braillewright_check( 'a pair becomes a rule that draws the dark version in the 
 $braillewright_junk = "just words\nhttps://example.org/a.png\njavascript:alert(1) https://example.org/b.png\nhttps://example.org/x\".png https://example.org/y.png\nhttps://example.org/c.png https://example.org/d.png\");}body{color:red\nhttps://example.org/no-extension https://example.org/e.png\nhttps://example.org/images/logo-300x169.png https://example.org/images/logo-dark-600x338.png";
 $braillewright_out  = braillewright_dark_mode_pictures_sanitize( $braillewright_junk );
 $braillewright_check( 'on save only real pairs are kept: one address, a script, quotes, a break-out and a path with no file are left out', 'https://example.org/images/logo-300x169.png https://example.org/images/logo-dark-600x338.png' === $braillewright_out, $braillewright_out );
+// 2.0.35: a file name with a letter outside ASCII (Casey Mathews' logo on webfriendlyhelp.com, "Web-Friendly-Help-150-×-150-px-2.png",
+// December 15, 2026) was dropped on save, and its encoded form never matched the "×" the page wrote. Kept encoded, matched both ways;
+// a name whose decoded form holds a quote is matched only as encoded, so nothing can leave the CSS string.
+$braillewright_out = braillewright_dark_mode_pictures_sanitize( "https://example.org/u/Logo-150-\u{00D7}-150-px-2.png https://example.org/u/Logo-dark.png" );
+$braillewright_check( 'a picture whose name holds a letter outside ASCII is kept on save, written encoded', 'https://example.org/u/Logo-150-%C3%97-150-px-2.png https://example.org/u/Logo-dark.png' === $braillewright_out, $braillewright_out );
+$braillewright_out = braillewright_dark_mode_pictures_css( $braillewright_out );
+$braillewright_check( 'and it is matched as the page writes it, the letter itself or encoded', 'html.braillewright-dark img[src*="/u/Logo-150-%C3%97-150-px-2.png"], html.braillewright-dark img[src*="/u/Logo-150-' . "\u{00D7}" . '-150-px-2.png"] { object-position: -10000px 0; background: url("https://example.org/u/Logo-dark.png") center / contain no-repeat; }' === $braillewright_out, $braillewright_out );
+$braillewright_out = braillewright_dark_mode_pictures_css( 'https://example.org/u/a%22b.png https://example.org/u/c.png' );
+$braillewright_check( 'and a name that decodes to a quote is matched only as written', 'html.braillewright-dark img[src*="/u/a%22b.png"] { object-position: -10000px 0; background: url("https://example.org/u/c.png") center / contain no-repeat; }' === $braillewright_out, $braillewright_out );
 $braillewright_mod( 'dark_mode_pictures', $braillewright_pairs );
 $braillewright_check( 'and a site\'s pairs reach the dark colors', false !== strpos( braillewright_dark_mode_css(), 'html.braillewright-dark img[src*="/images/book.jpg"]' ), braillewright_dark_mode_css() );
 $braillewright_out   = braillewright_dark_mode_css();
