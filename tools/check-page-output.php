@@ -304,6 +304,9 @@ $braillewright_check( 'and dividing lines are drawn plain to see (#8a8a8a), not 
 // 2.0.33 (Aaron, round 2026-12-07-dka-dark-mode-A q5: "Make Them Dark in Dark Mode"): a dropdown that opens over the page (900 pixels
 // and wider) is dark with light words, and only there: on a phone it opens inside the menu, which keeps the site's colors.
 $braillewright_check( 'and a dropdown menu that opens over the page is dark, from 900 pixels only', false !== strpos( $braillewright_out, '@media all and (min-width: 56.25em) { html.braillewright-dark .menu-primary ul ul { background: #1e1e1e;' ) && false !== strpos( $braillewright_out, 'html.braillewright-dark .menu-primary ul ul a:focus { background: #3a3a3a; color: #ffffff; }' ) && 1 === substr_count( $braillewright_out, 'html.braillewright-dark .menu-primary ul ul {' ), $braillewright_out );
+// 2.0.34 (webfriendlyhelp.com review, December 14, 2026): a tag button outranks the plain link colors, so under the mouse its words
+// stay dark on its light fill (as '.post-tags a' they took the link hover color #c6dafc there, 1.07 to 1).
+$braillewright_check( 'and a tag button under the mouse keeps dark words on its light fill', false !== strpos( $braillewright_out, 'html.braillewright-dark .main .post-tags a:not(.wp-block-button__link):not(.wp-element-button):not(.more-link):hover' ) && false === strpos( $braillewright_out, '.post-tags a:hover' ), $braillewright_out );
 $braillewright_script = (string) file_get_contents( get_template_directory() . '/js/build/dark-mode.min.js' );
 $braillewright_check( 'and the theme\'s script redraws the lines a post paints too faint', false !== strpos( $braillewright_script, 'hr, .wp-block-separator, [role="separator"]' ) && false !== strpos( $braillewright_script, '138' ), substr( $braillewright_script, 0, 200 ) );
 

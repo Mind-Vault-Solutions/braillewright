@@ -1,7 +1,7 @@
 === Braillewright ===
 Requires at least: 5.2
 Tested up to: 7.1
-Stable tag: 2.0.33
+Stable tag: 2.0.34
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: accessibility-ready, custom-logo, custom-menu, featured-images, two-columns, left-sidebar, right-sidebar
@@ -21,6 +21,11 @@ Forked from Period 1.750 (GPLv2-or-later) Source integrity hashes and full attri
 Braillewright is created and maintained by Aaron Di Blasi of Mind Vault Solutions, Ltd. on behalf of Top Tech Tidbits, with engineering support from Claude Code.
 
 == Changelog ==
+
+= 2.0.34 =
+* In Dark Mode, a post's tag buttons keep dark words on their light fill under the mouse and with keyboard focus; the words had taken the light link color and all but vanished.
+* In Dark Mode, a dividing line a post draws inside a light box of its own (a colored price card, a callout) is drawn near-black, so it shows; the dark page's gray line had vanished on such a box.
+* In Dark Mode, a link under the mouse or with keyboard focus is measured once the mouse or focus moves on, not while it wears its passing colors; a focused button's fill could be painted dark for good when a late story arrived.
 
 = 2.0.33 =
 * In Dark Mode, a dropdown menu that opens as a box over the page (on a computer screen) is dark with light words, and the item under the mouse a step lighter; it had stayed the site's white box. The menu bar itself, and a dropdown inside the folded phone menu, keep the site's own colors.

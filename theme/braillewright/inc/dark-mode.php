@@ -267,6 +267,7 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		};
 		$field  = 'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="image"])';
 		$plain  = 'a:not(.wp-block-button__link):not(.wp-element-button):not(.more-link)';
+		$tags   = '.post-tags ' . $plain;
 
 		$css  = '.dark-mode-toggle { display: inline-flex; align-items: center; gap: 0.4em; min-height: 24px; margin: 0; margin-inline-start: 0.75em; padding: 0.2em 0.6em; font: inherit; font-size: 0.8125em; line-height: 1.2; color: ' . $icon . '; background: transparent; border: 1px solid currentColor; border-radius: 3px; cursor: pointer; vertical-align: middle; }';
 		$css .= '.dark-mode-toggle:hover, .dark-mode-toggle:focus { color: ' . $hover . '; }';
@@ -296,8 +297,11 @@ if ( ! function_exists( 'braillewright_dark_mode_css' ) ) {
 		$css .= $within( array( $field, 'textarea', 'select' ) ) . ' { background: #2a2a2a !important; color: ' . $text . ' !important; border-color: #8a8a8a !important; }';
 		$css .= $within( array( $field . ':focus', 'textarea:focus', 'select:focus' ) ) . ' { background: #333333 !important; outline: 2px solid ' . $link . '; }';
 		$css .= $within( array( '::placeholder' ) ) . ' { color: #b8b8b8; opacity: 1; }';
-		$css .= $within( array( 'input[type="submit"]', '.more-link', '.more-link:link', '.more-link:visited', '.post-tags a' ) ) . ' { color: ' . $text . '; background: transparent; border-color: ' . $text . '; }';
-		$css .= $within( array( 'input[type="submit"]:hover', 'input[type="submit"]:focus', '.more-link:hover', '.more-link:focus', '.post-tags a:hover', '.post-tags a:focus' ) ) . ' { color: #121212; background: ' . $text . '; border-color: ' . $text . '; }';
+		// 2.0.34: a tag button is written $tags ('.post-tags ' . $plain), so it outranks the plain link colors above. As
+		// '.post-tags a' it lost to them: under the mouse its words took the link hover color #c6dafc on this rule's light fill,
+		// 1.07 to 1 (webfriendlyhelp.com, its posts' tag buttons, December 14, 2026).
+		$css .= $within( array( 'input[type="submit"]', '.more-link', '.more-link:link', '.more-link:visited', $tags, $tags . ':link', $tags . ':visited' ) ) . ' { color: ' . $text . '; background: transparent; border-color: ' . $text . '; }';
+		$css .= $within( array( 'input[type="submit"]:hover', 'input[type="submit"]:focus', '.more-link:hover', '.more-link:focus', $tags . ':hover', $tags . ':focus' ) ) . ' { color: #121212; background: ' . $text . '; border-color: ' . $text . '; }';
 		// 2.0.31: Jetpack's Share buttons paint their icon and words #2c3338 and their edge a faint shadow, both made for a white page;
 		// on a dark one the icon vanished and the buttons lost their edge (every post on toptechtidbits.com, December 6, 2026).
 		$css .= $within( array( '.sharedaddy .sd-content ul li a.sd-button', '.sharedaddy .sd-content ul li a.sd-button::before' ) ) . ' { color: ' . $text . ' !important; }';
