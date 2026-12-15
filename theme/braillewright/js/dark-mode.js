@@ -33,7 +33,11 @@
  * 6. A dividing line a post draws for a white page (an <hr> or a separator, most often black) that measures under 3 to 1
  *    against what is behind it is drawn in the dark page's line color, #8a8a8a (2.0.32; drkirkadams.com, 177 black rules on
  *    32 pages, 1.26 to 1 on the dark box: the sections of its Media, Press and Calendar pages ran together). A line that
- *    still reads (a blue rule) keeps its color.
+ *    still reads (a blue rule) keeps its color. On a light box a post keeps, where that gray does not read either, the line
+ *    is drawn near-black or white, whichever reads (2.0.34; webfriendlyhelp.com's turquoise price cards).
+ * A link under the mouse or with keyboard focus is left out of passes 1, 2 and 5 while it is, since its colors then are the
+ * state's (a tag button's light fill), and measured once the mouse or focus moves on (2.0.34; measured in passing, a focused
+ * tag button's fill was painted dark for good when a late story arrived).
  * While the theme measures, page fades are switched off (class braillewright-dark-busy): a box a page gives a color fade
  * still reads as its old color for the length of the fade, so words were once judged against white and painted near-black
  * on what became a dark box (2.0.31; the Audience page's chips and the Braillewright page's cards on toptechtidbits.com).
@@ -159,12 +163,44 @@
 	}
 
 	// 1. White and light gray boxes a post paints itself: gray, not tinted (no channel more than 24 apart), and light.
+	// A link under the mouse or with keyboard focus wears its passing colors (a tag button's light fill, a hover color), so the
+	// passes leave it alone and measure it again once the mouse or focus moves on (2.0.34). Measured as it was, a tag button that
+	// had focus while a late story arrived kept its focus fill painted dark for good, its dark focus words on it at 1.31 to 1
+	// (webfriendlyhelp.com, December 14, 2026).
+	function passing( el ) {
+		var a = el.closest( 'a' );
+		var now = false;
+		if ( ! a ) {
+			return false;
+		}
+		try {
+			now = a.matches( ':hover, :focus' );
+		} catch ( err ) {
+			now = false;
+		}
+		if ( now && ! a.bwAgain ) {
+			a.bwAgain = function () {
+				a.removeEventListener( 'mouseleave', a.bwAgain );
+				a.removeEventListener( 'focusout', a.bwAgain );
+				a.bwAgain = null;
+				window.setTimeout( function () {
+					if ( root.classList.contains( 'braillewright-dark' ) ) {
+						measure();
+					}
+				}, 50 );
+			};
+			a.addEventListener( 'mouseleave', a.bwAgain );
+			a.addEventListener( 'focusout', a.bwAgain );
+		}
+		return now;
+	}
+
 	function darken() {
 		var todo = [];
 		var all = area.querySelectorAll( '*' );
 		for ( var i = 0; i < all.length && i < 8000; i++ ) {
 			var el = all[ i ];
-			if ( el.closest( LEAVE ) ) {
+			if ( el.closest( LEAVE ) || passing( el ) ) {
 				continue;
 			}
 			var style = window.getComputedStyle( el );
@@ -193,7 +229,7 @@
 		for ( var i = 0; i < all.length && i < 8000; i++ ) {
 			var el = all[ i ];
 			var words = holdsWords( el );
-			if ( ( ! words && 'LI' !== el.tagName ) || el.closest( 'svg, script, style, noscript, .dark-mode-toggle' ) ) {
+			if ( ( ! words && 'LI' !== el.tagName ) || el.closest( 'svg, script, style, noscript, .dark-mode-toggle' ) || passing( el ) ) {
 				continue;
 			}
 			var style = window.getComputedStyle( el );
@@ -280,7 +316,7 @@
 		for ( var i = 0; i < svgs.length && i < 400; i++ ) {
 			var svg = svgs[ i ];
 			var box = svg.getBoundingClientRect();
-			if ( ! box.width || box.width > 64 || box.height > 64 || svg.closest( '.dark-mode-toggle' ) || ( svg.parentElement && svg.parentElement.closest( 'svg' ) ) ) {
+			if ( ! box.width || box.width > 64 || box.height > 64 || svg.closest( '.dark-mode-toggle' ) || ( svg.parentElement && svg.parentElement.closest( 'svg' ) ) || passing( svg ) ) {
 				continue;
 			}
 			var paint = [];
@@ -364,13 +400,16 @@
 			var faint = function ( c ) {
 				return c && c[ 3 ] > 0 && ratio( over( c, bg ), bg ) < 3;
 			};
+			// The dark page's line color where it reads, else white or near-black (2.0.34: on a light box a post keeps, such as
+			// webfriendlyhelp.com's turquoise price cards, #8a8a8a measured 1.18 to 2.7 to 1, so the redrawn lines still vanished).
+			var line = hex( ratio( LINE, bg ) >= 3 ? LINE : ( ratio( WHITE, bg ) >= ratio( INK, bg ) ? WHITE : INK ) );
 			if ( [ 'Top', 'Right', 'Bottom', 'Left' ].some( function ( side ) {
 				return ( parseFloat( style[ 'border' + side + 'Width' ] ) || 0 ) >= 1 && 'none' !== style[ 'border' + side + 'Style' ] && 'hidden' !== style[ 'border' + side + 'Style' ] && faint( parse( style[ 'border' + side + 'Color' ] ) );
 			} ) ) {
-				todo.push( [ el, 'border-color', hex( LINE ) ] );
+				todo.push( [ el, 'border-color', line ] );
 			}
 			if ( faint( parse( style.backgroundColor ) ) ) {
-				todo.push( [ el, 'background-color', hex( LINE ) ] );
+				todo.push( [ el, 'background-color', line ] );
 			}
 		}
 		apply( todo );
