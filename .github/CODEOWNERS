@@ -1,0 +1,26 @@
+# Every file that decides whether a change passes. GitHub asks the owner to review a pull request that
+# touches one of them. It blocks a merge only if the default branch's rules require a code-owner review,
+# which they do not (a sole maintainer cannot approve his own pull requests).
+
+# CI, the checks Claude Code runs, and the review rules
+/.github/                @MVSLTD
+/.claude/                @MVSLTD
+/REVIEW.md               @MVSLTD
+
+# The five required checks' configuration
+/phpcs.xml.dist          @MVSLTD
+/phpcompat.xml.dist      @MVSLTD
+/phpstan.neon.dist       @MVSLTD
+/phpstan-baseline.neon   @MVSLTD
+/.pa11yci                @MVSLTD
+/lighthouserc.json       @MVSLTD
+/.wp-env.json            @MVSLTD
+
+# The blocking check and build scripts those jobs run
+/tools/check-*           @MVSLTD
+/tools/build-*           @MVSLTD
+
+# Dependencies
+/package.json            @MVSLTD
+/package-lock.json       @MVSLTD
+/composer.json           @MVSLTD
